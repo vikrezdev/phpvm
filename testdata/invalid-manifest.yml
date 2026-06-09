@@ -1,0 +1,5 @@
+phpvm: "1"
+
+runtime:
+  node: "20"
+

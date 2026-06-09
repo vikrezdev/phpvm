@@ -1,0 +1,30 @@
+phpvm: "1"
+
+runtime:
+  php: "8.3"
+  node: "20"
+  composer: "2"
+
+database:
+  engine: mysql
+  version: "8"
+
+extensions:
+  - redis
+  - imagick
+  - intl
+
+server:
+  engine: nginx
+  port: 8080
+  root: public
+
+environment:
+  APP_ENV: local
+  APP_DEBUG: "true"
+  DB_HOST: 127.0.0.1
+
+project:
+  name: my-app
+  domain: myapp.local
+

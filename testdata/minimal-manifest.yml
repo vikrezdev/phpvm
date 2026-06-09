@@ -1,0 +1,5 @@
+phpvm: "1"
+
+runtime:
+  php: "8.3"
+

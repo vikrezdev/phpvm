@@ -1,0 +1,6 @@
+phpvm.exe
+phpvm
+dist/
+*.log
+.phpvm/state.json
+
