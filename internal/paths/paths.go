@@ -20,8 +20,12 @@ func RuntimesDir() string {
 	return filepath.Join(Root(), "runtimes")
 }
 
+func RuntimeDir(runtime, version string) string {
+	return filepath.Join(RuntimesDir(), runtime, version)
+}
+
 func PHPDir(version string) string {
-	return filepath.Join(RuntimesDir(), "php", version)
+	return RuntimeDir("php", version)
 }
 
 func PHPBinDir(version string) string {
