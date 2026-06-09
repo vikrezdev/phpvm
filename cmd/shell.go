@@ -17,6 +17,9 @@ var shellCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := markActive(m.ProjectRoot, rt.PHPVersion); err != nil {
+			return err
+		}
 		fmt.Printf("Activating PHP %s for %s...\n", rt.PHPVersion, projectDisplayName(m))
 		return injector.SpawnShell(rt, shellName)
 	},

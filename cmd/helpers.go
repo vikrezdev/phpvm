@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"crypto/md5"
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -11,6 +9,7 @@ import (
 	"github.com/Vikrez22/phpvm/internal/manifest"
 	"github.com/Vikrez22/phpvm/internal/paths"
 	"github.com/Vikrez22/phpvm/internal/resolver"
+	"github.com/Vikrez22/phpvm/internal/state"
 )
 
 func prepareRuntime() (*manifest.Manifest, injector.Runtime, error) {
@@ -36,17 +35,8 @@ func prepareRuntime() (*manifest.Manifest, injector.Runtime, error) {
 		PHPBinDir:  rt.PHPBinDir,
 		PHPIniPath: rt.PHPIniPath,
 		PHPVersion: rt.PHPVersion,
-		ProjectID:  projectHash(m.ProjectRoot),
+		ProjectID:  state.HashProject(m.ProjectRoot),
 	}, nil
-}
-
-func projectHash(projectRoot string) string {
-	abs, err := filepath.Abs(projectRoot)
-	if err != nil {
-		abs = projectRoot
-	}
-	h := md5.Sum([]byte(filepath.ToSlash(abs)))
-	return fmt.Sprintf("%x", h[:6])
 }
 
 func projectDisplayName(m *manifest.Manifest) string {
@@ -58,4 +48,13 @@ func projectDisplayName(m *manifest.Manifest) string {
 
 func ensureProjectStateDir(projectRoot string) error {
 	return os.MkdirAll(paths.ProjectStateDir(projectRoot), 0755)
+}
+
+func markActive(projectRoot, phpVersion string) error {
+	ps, err := state.Load(projectRoot)
+	if err != nil {
+		return err
+	}
+	ps.MarkActivePHP(phpVersion)
+	return ps.Save()
 }

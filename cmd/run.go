@@ -11,8 +11,11 @@ var runCmd = &cobra.Command{
 	Args:               cobra.MinimumNArgs(1),
 	DisableFlagParsing: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		_, rt, err := prepareRuntime()
+		m, rt, err := prepareRuntime()
 		if err != nil {
+			return err
+		}
+		if err := markActive(m.ProjectRoot, rt.PHPVersion); err != nil {
 			return err
 		}
 		return injector.RunCommand(rt, args)

@@ -1,0 +1,50 @@
+package cmd
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/Vikrez22/phpvm/internal/manifest"
+	"github.com/Vikrez22/phpvm/internal/resolver"
+	"github.com/Vikrez22/phpvm/internal/state"
+	"github.com/spf13/cobra"
+)
+
+var statusCmd = &cobra.Command{
+	Use:   "status",
+	Short: "Show environment status for current project",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		m, err := manifest.Find(cwd)
+		if err != nil {
+			return err
+		}
+		ps, _ := state.Load(m.ProjectRoot)
+
+		fmt.Printf("Project: %s\n", projectDisplayName(m))
+		fmt.Printf("Manifest: %s\n\n", m.FilePath)
+
+		rt, err := resolver.ResolvePHP(m.Runtime.PHP)
+		if err != nil {
+			fmt.Printf("PHP %s: not installed\n", m.Runtime.PHP)
+			fmt.Printf("Fix: phpvm install php@%s\n", m.Runtime.PHP)
+		} else {
+			fmt.Printf("PHP %s: installed as %s\n", m.Runtime.PHP, rt.PHPVersion)
+		}
+
+		if ps.ActivePHP != "" {
+			fmt.Printf("Last active: PHP %s\n", ps.ActivePHP)
+		}
+		if m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none" {
+			fmt.Printf("Database: %s %s (managed in Phase 4)\n", m.Database.Engine, m.Database.Version)
+		}
+		return nil
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(statusCmd)
+}

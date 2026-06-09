@@ -20,6 +20,9 @@ var upCmd = &cobra.Command{
 		if err := ensureProjectStateDir(m.ProjectRoot); err != nil {
 			return err
 		}
+		if err := markActive(m.ProjectRoot, rt.PHPVersion); err != nil {
+			return err
+		}
 		fmt.Printf("phpvm - starting environment for %s\n\n", projectDisplayName(m))
 		fmt.Printf("PHP %s (NTS x64)\n", rt.PHPVersion)
 		fmt.Println("Environment injected")
