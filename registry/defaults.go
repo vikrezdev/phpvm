@@ -5,7 +5,7 @@ import "time"
 func Default() *Registry {
 	return &Registry{
 		Schema:    1,
-		UpdatedAt: time.Date(2026, 6, 9, 0, 0, 0, 0, time.UTC),
+		UpdatedAt: time.Date(2026, 6, 21, 0, 0, 0, 0, time.UTC),
 		PHP: map[string]RuntimeVersions{
 			"8.4": {
 				Latest: "8.4.22",
