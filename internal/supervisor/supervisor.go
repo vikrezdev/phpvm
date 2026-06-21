@@ -1,6 +1,7 @@
 package supervisor
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"text/template"
 
 	"github.com/Vikrez22/phpvm/internal/injector"
 	"github.com/Vikrez22/phpvm/internal/manifest"
@@ -108,6 +110,23 @@ func (s *Supervisor) Status() []ServiceStatus {
 }
 
 func (s *Supervisor) startWebServer() (ServiceStatus, error) {
+	engine := "nginx"
+	if s.Manifest.Server != nil && s.Manifest.Server.Engine != "" {
+		engine = s.Manifest.Server.Engine
+	}
+	switch engine {
+	case "nginx":
+		return s.startNginx()
+	case "apache":
+		return s.startBuiltinServer("apache")
+	case "builtin":
+		return s.startBuiltinServer("builtin")
+	default:
+		return ServiceStatus{Name: "web"}, fmt.Errorf("unknown web server engine: %s", engine)
+	}
+}
+
+func (s *Supervisor) startBuiltinServer(engine string) (ServiceStatus, error) {
 	status := ServiceStatus{Name: "web"}
 	if existing := s.State.RunningPIDs["web"]; existing != 0 && IsProcessRunning(existing) {
 		status.PID = existing
@@ -159,6 +178,160 @@ func (s *Supervisor) startWebServer() (ServiceStatus, error) {
 	status.Running = true
 	_ = cmd.Process.Release()
 	return status, nil
+}
+
+const defaultNginxVersion = "1.30.3"
+
+const nginxConfigTemplate = `
+worker_processes 1;
+error_log "{{.LogDir}}/nginx-error.log";
+pid "{{.PidFile}}";
+
+events {
+    worker_connections 64;
+}
+
+http {
+    include "{{.MimeTypes}}";
+    default_type application/octet-stream;
+    access_log "{{.LogDir}}/nginx-access.log";
+    sendfile on;
+    keepalive_timeout 65;
+
+    server {
+        listen {{.Port}};
+        server_name localhost {{.Domain}};
+        root "{{.DocRoot}}";
+        index index.php index.html;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location ~ \.php$ {
+            fastcgi_pass 127.0.0.1:{{.CGIPort}};
+            fastcgi_index index.php;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            include "{{.FastCGIParams}}";
+        }
+    }
+}
+`
+
+func (s *Supervisor) startNginx() (ServiceStatus, error) {
+	status := ServiceStatus{Name: "web"}
+	if existing := s.State.RunningPIDs["web"]; existing != 0 && IsProcessRunning(existing) {
+		status.PID = existing
+		status.Port = s.State.AllocatedPorts["web"]
+		status.URL = serviceURL("web", status.Port)
+		status.Running = true
+		return status, nil
+	}
+
+	nginxExe := paths.NginxExe(defaultNginxVersion)
+	if _, err := os.Stat(nginxExe); err != nil {
+		return status, fmt.Errorf("Nginx %s is not installed\nRun: phpvm install nginx@1.30", defaultNginxVersion)
+	}
+
+	preferredPort := 0
+	if s.Manifest.Server != nil {
+		preferredPort = s.Manifest.Server.Port
+	}
+	port, err := s.State.AllocatePort("web", preferredPort)
+	if err != nil {
+		return status, err
+	}
+	cgiPort, err := s.State.AllocatePort("php-cgi", 0)
+	if err != nil {
+		return status, err
+	}
+	if err := s.startPHPCGI(cgiPort); err != nil {
+		return status, fmt.Errorf("cannot start PHP-CGI: %w", err)
+	}
+
+	confDir := filepath.Join(paths.ProjectStateDir(s.Manifest.ProjectRoot), "nginx")
+	if err := os.MkdirAll(confDir, 0755); err != nil {
+		return status, err
+	}
+	confPath := filepath.Join(confDir, "nginx.conf")
+	pidFile := filepath.Join(confDir, "nginx.pid")
+	serviceDir := paths.ServiceDir("nginx", defaultNginxVersion)
+
+	domain := "localhost"
+	if s.Manifest.Project != nil && s.Manifest.Project.Domain != "" {
+		domain = s.Manifest.Project.Domain
+	}
+
+	data := map[string]string{
+		"LogDir":        filepath.ToSlash(s.LogDir),
+		"PidFile":       filepath.ToSlash(pidFile),
+		"MimeTypes":     filepath.ToSlash(filepath.Join(serviceDir, "conf", "mime.types")),
+		"FastCGIParams": filepath.ToSlash(filepath.Join(serviceDir, "conf", "fastcgi_params")),
+		"Port":          strconv.Itoa(port),
+		"CGIPort":       strconv.Itoa(cgiPort),
+		"DocRoot":       filepath.ToSlash(s.documentRoot()),
+		"Domain":        domain,
+	}
+	tmpl, err := template.New("nginx").Parse(nginxConfigTemplate)
+	if err != nil {
+		return status, err
+	}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		return status, err
+	}
+	if err := os.WriteFile(confPath, buf.Bytes(), 0644); err != nil {
+		return status, fmt.Errorf("cannot write nginx config: %w", err)
+	}
+
+	logFile, err := os.OpenFile(filepath.Join(s.LogDir, "nginx-startup.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return status, err
+	}
+	defer logFile.Close()
+
+	cmd := exec.Command(nginxExe, "-c", confPath, "-p", serviceDir)
+	cmd.Dir = serviceDir
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	if err := cmd.Start(); err != nil {
+		return status, fmt.Errorf("cannot start Nginx: %w", err)
+	}
+	s.State.RunningPIDs["web"] = cmd.Process.Pid
+	status.PID = cmd.Process.Pid
+	status.Port = port
+	status.URL = serviceURL("web", port)
+	status.Running = true
+	_ = cmd.Process.Release()
+	return status, nil
+}
+
+func (s *Supervisor) startPHPCGI(port int) error {
+	if existing := s.State.RunningPIDs["php-cgi"]; existing != 0 && IsProcessRunning(existing) {
+		return nil
+	}
+	logFile, err := os.OpenFile(filepath.Join(s.LogDir, "php-cgi.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	defer logFile.Close()
+
+	cmd := exec.Command(s.Runtime.PHPCGIExe, "-b", fmt.Sprintf("127.0.0.1:%d", port), "-c", s.Runtime.PHPIniPath)
+	cmd.Dir = s.Manifest.ProjectRoot
+	cmd.Env = injector.BuildEnv(injector.Runtime{
+		PHPBinDir:  s.Runtime.PHPBinDir,
+		PHPIniPath: s.Runtime.PHPIniPath,
+		PHPVersion: s.Runtime.PHPVersion,
+		ProjectID:  s.State.ProjectHash,
+	})
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	s.State.RunningPIDs["php-cgi"] = cmd.Process.Pid
+	_ = cmd.Process.Release()
+	return nil
 }
 
 func (s *Supervisor) webServerEnabled() bool {

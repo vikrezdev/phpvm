@@ -26,5 +26,19 @@
         }
       }
     }
+  },
+  "nginx": {
+    "1.30": {
+      "latest": "1.30.3",
+      "versions": {
+        "1.30.3": {
+          "x64_nts": {
+            "url": "https://nginx.org/download/nginx-1.30.3.zip",
+            "sha256": "a7a2a6f1ba1317649b17f387c55198046dc4e3510b22e94d7029cf92a570d6b4",
+            "size_bytes": 2772084
+          }
+        }
+      }
+    }
   }
 }

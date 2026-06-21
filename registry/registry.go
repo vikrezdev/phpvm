@@ -14,6 +14,7 @@ type Registry struct {
 	Schema    int                        `json:"schema"`
 	UpdatedAt time.Time                  `json:"updated_at"`
 	PHP       map[string]RuntimeVersions `json:"php"`
+	Nginx     map[string]RuntimeVersions `json:"nginx,omitempty"`
 	MySQL     map[string]RuntimeVersions `json:"mysql,omitempty"`
 	Node      map[string]RuntimeVersions `json:"node,omitempty"`
 }
@@ -48,7 +49,29 @@ func Load() (*Registry, error) {
 	if err := json.Unmarshal(data, &r); err != nil {
 		return nil, fmt.Errorf("corrupt registry file: %w\nFix: phpvm update", err)
 	}
+	r.mergeDefaults(Default())
 	return &r, nil
+}
+
+func (r *Registry) mergeDefaults(defaults *Registry) {
+	if r.Schema == 0 {
+		r.Schema = defaults.Schema
+	}
+	if r.UpdatedAt.IsZero() {
+		r.UpdatedAt = defaults.UpdatedAt
+	}
+	if r.PHP == nil {
+		r.PHP = defaults.PHP
+	}
+	if r.Nginx == nil {
+		r.Nginx = defaults.Nginx
+	}
+	if r.MySQL == nil {
+		r.MySQL = defaults.MySQL
+	}
+	if r.Node == nil {
+		r.Node = defaults.Node
+	}
 }
 
 func (r *Registry) Save() error {
@@ -63,29 +86,45 @@ func (r *Registry) Save() error {
 }
 
 func (r *Registry) ResolvePHP(specifier string) (string, *BuildInfo, error) {
+	return resolveRuntime("PHP", r.PHP, specifier)
+}
+
+func (r *Registry) ResolveNginx(specifier string) (string, *BuildInfo, error) {
+	return resolveRuntime("Nginx", r.Nginx, specifier)
+}
+
+func resolveRuntime(name string, versions map[string]RuntimeVersions, specifier string) (string, *BuildInfo, error) {
 	specifier = strings.TrimSpace(specifier)
 	if specifier == "" {
-		return "", nil, fmt.Errorf("PHP version is required")
+		return "", nil, fmt.Errorf("%s version is required", name)
 	}
 
-	if minor, ok := r.PHP[specifier]; ok {
+	if minor, ok := versions[specifier]; ok {
 		return buildForVersion(specifier, minor.Latest, minor)
 	}
 
 	parts := strings.Split(specifier, ".")
 	if len(parts) == 3 {
 		minorKey := parts[0] + "." + parts[1]
-		if minor, ok := r.PHP[minorKey]; ok {
+		if minor, ok := versions[minorKey]; ok {
 			return buildForVersion(minorKey, specifier, minor)
 		}
 	}
 
-	return "", nil, fmt.Errorf("PHP %s is not available in the registry\nRun: phpvm list php --available", specifier)
+	return "", nil, fmt.Errorf("%s %s is not available in the registry\nRun: phpvm list %s --available", name, specifier, strings.ToLower(name))
 }
 
 func (r *Registry) AvailablePHP() []string {
-	versions := make([]string, 0, len(r.PHP))
-	for _, minor := range r.PHP {
+	return available(r.PHP)
+}
+
+func (r *Registry) AvailableNginx() []string {
+	return available(r.Nginx)
+}
+
+func available(runtime map[string]RuntimeVersions) []string {
+	versions := make([]string, 0, len(runtime))
+	for _, minor := range runtime {
 		if minor.Latest != "" {
 			versions = append(versions, minor.Latest)
 		}

@@ -27,17 +27,27 @@ var installCmd = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			return installPHP(m.Runtime.PHP)
+			if err := installPHP(m.Runtime.PHP); err != nil {
+				return err
+			}
+			if m.Server != nil && m.Server.Engine == "nginx" {
+				return installNginx("1.30")
+			}
+			return nil
 		}
 
 		runtime, version, err := parseRuntimeSpec(args[0])
 		if err != nil {
 			return err
 		}
-		if runtime != "php" {
-			return fmt.Errorf("install currently supports PHP only")
+		switch runtime {
+		case "php":
+			return installPHP(version)
+		case "nginx":
+			return installNginx(version)
+		default:
+			return fmt.Errorf("install currently supports php and nginx")
 		}
-		return installPHP(version)
 	},
 }
 
@@ -51,6 +61,18 @@ func installPHP(version string) error {
 		return err
 	}
 	return packs.InstallPHP(exact, info, installForce)
+}
+
+func installNginx(version string) error {
+	reg, err := registry.Load()
+	if err != nil {
+		return err
+	}
+	exact, info, err := reg.ResolveNginx(version)
+	if err != nil {
+		return err
+	}
+	return packs.InstallNginx(exact, info, installForce)
 }
 
 func parseRuntimeSpec(spec string) (string, string, error) {

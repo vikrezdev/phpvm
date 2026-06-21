@@ -32,5 +32,19 @@ func Default() *Registry {
 				},
 			},
 		},
+		Nginx: map[string]RuntimeVersions{
+			"1.30": {
+				Latest: "1.30.3",
+				Versions: map[string]ArchVariants{
+					"1.30.3": {
+						X64NTS: &BuildInfo{
+							URL:    "https://nginx.org/download/nginx-1.30.3.zip",
+							SHA256: "a7a2a6f1ba1317649b17f387c55198046dc4e3510b22e94d7029cf92a570d6b4",
+							Size:   2772084,
+						},
+					},
+				},
+			},
+		},
 	}
 }

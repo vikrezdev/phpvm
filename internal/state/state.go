@@ -87,7 +87,11 @@ func (s *ProjectState) AllocatePort(service string, preferred int) (int, error) 
 	if existing, ok := s.AllocatedPorts[service]; ok {
 		return existing, nil
 	}
-	port, err := findFreePort(preferred)
+	reserved := map[int]bool{}
+	for _, port := range s.AllocatedPorts {
+		reserved[port] = true
+	}
+	port, err := findFreePort(preferred, reserved)
 	if err != nil {
 		return 0, err
 	}
@@ -95,13 +99,16 @@ func (s *ProjectState) AllocatePort(service string, preferred int) (int, error) 
 	return port, nil
 }
 
-func findFreePort(preferred int) (int, error) {
-	if preferred > 0 {
+func findFreePort(preferred int, reserved map[int]bool) (int, error) {
+	if preferred > 0 && !reserved[preferred] {
 		if isPortFree(preferred) {
 			return preferred, nil
 		}
 	}
 	for port := 8080; port < 9000; port++ {
+		if reserved[port] {
+			continue
+		}
 		if isPortFree(port) {
 			return port, nil
 		}

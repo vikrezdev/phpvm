@@ -34,3 +34,17 @@ func TestResolvePHPUnknown(t *testing.T) {
 		t.Fatal("expected error, got nil")
 	}
 }
+
+func TestResolveNginxMinor(t *testing.T) {
+	reg := Default()
+	exact, info, err := reg.ResolveNginx("1.30")
+	if err != nil {
+		t.Fatalf("ResolveNginx returned error: %v", err)
+	}
+	if exact != "1.30.3" {
+		t.Fatalf("exact = %q, want 1.30.3", exact)
+	}
+	if info == nil || info.SHA256 == "" {
+		t.Fatalf("missing build info: %#v", info)
+	}
+}

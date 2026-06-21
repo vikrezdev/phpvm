@@ -44,3 +44,18 @@ func TestHashProjectStable(t *testing.T) {
 		t.Fatalf("hashes differ: %q vs %q", a, b)
 	}
 }
+
+func TestAllocatePortDoesNotReuseReservedPort(t *testing.T) {
+	s := New(t.TempDir())
+	first, err := s.AllocatePort("web", 0)
+	if err != nil {
+		t.Fatalf("AllocatePort web returned error: %v", err)
+	}
+	second, err := s.AllocatePort("php-cgi", 0)
+	if err != nil {
+		t.Fatalf("AllocatePort php-cgi returned error: %v", err)
+	}
+	if first == second {
+		t.Fatalf("ports reused: %d", first)
+	}
+}

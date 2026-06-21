@@ -21,19 +21,24 @@ var listCmd = &cobra.Command{
 		}
 
 		if listAvailable {
-			if runtime != "php" {
-				return fmt.Errorf("available registry listing currently supports php only")
-			}
 			reg, err := registry.Load()
 			if err != nil {
 				return err
 			}
-			versions := reg.AvailablePHP()
+			var versions []string
+			switch runtime {
+			case "php":
+				versions = reg.AvailablePHP()
+			case "nginx":
+				versions = reg.AvailableNginx()
+			default:
+				return fmt.Errorf("available registry listing currently supports php and nginx")
+			}
 			if len(versions) == 0 {
-				fmt.Println("No PHP versions available in registry.")
+				fmt.Printf("No %s versions available in registry.\n", runtime)
 				return nil
 			}
-			fmt.Println("Available PHP runtimes:")
+			fmt.Printf("Available %s runtimes:\n", runtime)
 			for _, version := range versions {
 				fmt.Printf("  %s\n", version)
 			}
