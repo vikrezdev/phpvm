@@ -7,6 +7,7 @@ import (
 	"github.com/Vikrez22/phpvm/internal/manifest"
 	"github.com/Vikrez22/phpvm/internal/resolver"
 	"github.com/Vikrez22/phpvm/internal/state"
+	"github.com/Vikrez22/phpvm/internal/supervisor"
 	"github.com/spf13/cobra"
 )
 
@@ -37,6 +38,24 @@ var statusCmd = &cobra.Command{
 
 		if ps.ActivePHP != "" {
 			fmt.Printf("Last active: PHP %s\n", ps.ActivePHP)
+		}
+		if rt != nil {
+			statuses := supervisor.New(m, rt, ps).Status()
+			if len(statuses) > 0 {
+				fmt.Println()
+				fmt.Println("Services:")
+				for _, status := range statuses {
+					stateText := "stopped"
+					if status.Running {
+						stateText = "running"
+					}
+					if status.URL != "" {
+						fmt.Printf("  %s: %s PID %d %s\n", status.Name, stateText, status.PID, status.URL)
+					} else {
+						fmt.Printf("  %s: %s PID %d\n", status.Name, stateText, status.PID)
+					}
+				}
+			}
 		}
 		if m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none" {
 			fmt.Printf("Database: %s %s (managed in Phase 4)\n", m.Database.Engine, m.Database.Version)

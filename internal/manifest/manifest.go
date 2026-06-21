@@ -131,9 +131,9 @@ func (m *Manifest) Validate() error {
 
 	if m.Server != nil {
 		switch m.Server.Engine {
-		case "", "nginx", "apache", "none":
+		case "", "nginx", "apache", "builtin", "none":
 		default:
-			return fmt.Errorf("server.engine must be one of: nginx, apache, none")
+			return fmt.Errorf("server.engine must be one of: nginx, apache, builtin, none")
 		}
 
 		if m.Server.Port != 0 && (m.Server.Port < 1024 || m.Server.Port > 65535) {

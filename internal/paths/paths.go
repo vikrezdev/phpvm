@@ -48,6 +48,22 @@ func StateDir() string {
 	return filepath.Join(Root(), "state")
 }
 
+func ServiceDir(service, version string) string {
+	return filepath.Join(Root(), "services", service, version)
+}
+
+func ServiceBin(service, version, binary string) string {
+	return filepath.Join(ServiceDir(service, version), "bin", binary)
+}
+
+func NginxExe(version string) string {
+	return filepath.Join(ServiceDir("nginx", version), "nginx.exe")
+}
+
+func MySQLdExe(version string) string {
+	return ServiceBin("mysql", version, "mysqld.exe")
+}
+
 func RegistryFile() string {
 	return filepath.Join(Root(), "registry.json")
 }
@@ -69,4 +85,8 @@ func ProjectStateFile(projectRoot string) string {
 // ProjectIniFile returns path to the generated php.ini for a project.
 func ProjectIniFile(projectRoot string) string {
 	return filepath.Join(ProjectStateDir(projectRoot), "php.ini")
+}
+
+func ProjectLogDir(projectRoot string) string {
+	return filepath.Join(ProjectStateDir(projectRoot), "logs")
 }

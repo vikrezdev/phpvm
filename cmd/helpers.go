@@ -13,30 +13,38 @@ import (
 )
 
 func prepareRuntime() (*manifest.Manifest, injector.Runtime, error) {
-	cwd, err := os.Getwd()
+	m, rt, err := prepareResolvedRuntime()
 	if err != nil {
 		return nil, injector.Runtime{}, err
 	}
-	m, err := manifest.Find(cwd)
-	if err != nil {
-		return nil, injector.Runtime{}, err
-	}
-	rt, err := resolver.ResolveFromManifest(m)
-	if err != nil {
-		return nil, injector.Runtime{}, err
-	}
-	iniPath, err := ini.Generate(m.ProjectRoot, m, rt)
-	if err != nil {
-		return nil, injector.Runtime{}, err
-	}
-	rt.PHPIniPath = iniPath
-
 	return m, injector.Runtime{
 		PHPBinDir:  rt.PHPBinDir,
 		PHPIniPath: rt.PHPIniPath,
 		PHPVersion: rt.PHPVersion,
 		ProjectID:  state.HashProject(m.ProjectRoot),
 	}, nil
+}
+
+func prepareResolvedRuntime() (*manifest.Manifest, *resolver.ResolvedRuntime, error) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return nil, nil, err
+	}
+	m, err := manifest.Find(cwd)
+	if err != nil {
+		return nil, nil, err
+	}
+	rt, err := resolver.ResolveFromManifest(m)
+	if err != nil {
+		return nil, nil, err
+	}
+	iniPath, err := ini.Generate(m.ProjectRoot, m, rt)
+	if err != nil {
+		return nil, nil, err
+	}
+	rt.PHPIniPath = iniPath
+
+	return m, rt, nil
 }
 
 func projectDisplayName(m *manifest.Manifest) string {
