@@ -31,7 +31,12 @@ var installCmd = &cobra.Command{
 				return err
 			}
 			if m.Server != nil && m.Server.Engine == "nginx" {
-				return installNginx("1.30")
+				if err := installNginx("1.30"); err != nil {
+					return err
+				}
+			}
+			if m.Database != nil && m.Database.Engine == "mysql" {
+				return installMySQL(m.Database.Version)
 			}
 			return nil
 		}
@@ -45,8 +50,10 @@ var installCmd = &cobra.Command{
 			return installPHP(version)
 		case "nginx":
 			return installNginx(version)
+		case "mysql":
+			return installMySQL(version)
 		default:
-			return fmt.Errorf("install currently supports php and nginx")
+			return fmt.Errorf("install currently supports php, nginx, and mysql")
 		}
 	},
 }
@@ -73,6 +80,18 @@ func installNginx(version string) error {
 		return err
 	}
 	return packs.InstallNginx(exact, info, installForce)
+}
+
+func installMySQL(version string) error {
+	reg, err := registry.Load()
+	if err != nil {
+		return err
+	}
+	exact, info, err := reg.ResolveMySQL(version)
+	if err != nil {
+		return err
+	}
+	return packs.InstallMySQL(exact, info, installForce)
 }
 
 func parseRuntimeSpec(spec string) (string, string, error) {

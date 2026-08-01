@@ -33,6 +33,7 @@ type ArchVariants struct {
 type BuildInfo struct {
 	URL    string `json:"url"`
 	SHA256 string `json:"sha256"`
+	MD5    string `json:"md5,omitempty"`
 	Size   int64  `json:"size_bytes,omitempty"`
 }
 
@@ -93,6 +94,10 @@ func (r *Registry) ResolveNginx(specifier string) (string, *BuildInfo, error) {
 	return resolveRuntime("Nginx", r.Nginx, specifier)
 }
 
+func (r *Registry) ResolveMySQL(specifier string) (string, *BuildInfo, error) {
+	return resolveRuntime("MySQL", r.MySQL, specifier)
+}
+
 func resolveRuntime(name string, versions map[string]RuntimeVersions, specifier string) (string, *BuildInfo, error) {
 	specifier = strings.TrimSpace(specifier)
 	if specifier == "" {
@@ -120,6 +125,10 @@ func (r *Registry) AvailablePHP() []string {
 
 func (r *Registry) AvailableNginx() []string {
 	return available(r.Nginx)
+}
+
+func (r *Registry) AvailableMySQL() []string {
+	return available(r.MySQL)
 }
 
 func available(runtime map[string]RuntimeVersions) []string {

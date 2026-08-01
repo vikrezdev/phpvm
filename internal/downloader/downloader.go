@@ -1,6 +1,7 @@
 package downloader
 
 import (
+	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -40,6 +41,29 @@ func Download(url, destDir, filename string) (string, error) {
 		return "", fmt.Errorf("download failed: %w", err)
 	}
 	return destPath, nil
+}
+
+func VerifyMD5(path, expected string) error {
+	if strings.TrimSpace(expected) == "" {
+		return fmt.Errorf("missing MD5 checksum for %s", filepath.Base(path))
+	}
+
+	file, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("cannot open downloaded file: %w", err)
+	}
+	defer file.Close()
+
+	hash := md5.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return fmt.Errorf("cannot hash downloaded file: %w", err)
+	}
+
+	actual := hex.EncodeToString(hash.Sum(nil))
+	if !strings.EqualFold(actual, expected) {
+		return fmt.Errorf("checksum mismatch\nExpected: %s\nActual:   %s", expected, actual)
+	}
+	return nil
 }
 
 func VerifySHA256(path, expected string) error {

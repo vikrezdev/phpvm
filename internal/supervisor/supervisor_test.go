@@ -1,6 +1,9 @@
 package supervisor
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Vikrez22/phpvm/internal/manifest"
@@ -13,6 +16,27 @@ func TestWebServerDisabledWhenServerNone(t *testing.T) {
 	s := New(m, &resolver.ResolvedRuntime{}, state.New(t.TempDir()))
 	if s.webServerEnabled() {
 		t.Fatal("web server should be disabled")
+	}
+}
+
+func TestWriteMySQLConfig(t *testing.T) {
+	root := t.TempDir()
+	m := &manifest.Manifest{ProjectRoot: root}
+	s := New(m, &resolver.ResolvedRuntime{}, state.New(root))
+	dataDir := filepath.Join(root, ".phpvm", "mysql", "data")
+	path, err := s.writeMySQLConfig("8.4.10", dataDir, 3307)
+	if err != nil {
+		t.Fatalf("writeMySQLConfig returned error: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := string(data)
+	for _, want := range []string{"port=3307", "bind-address=127.0.0.1", "mysqlx=0"} {
+		if !strings.Contains(content, want) {
+			t.Fatalf("my.ini missing %q:\n%s", want, content)
+		}
 	}
 }
 

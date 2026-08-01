@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 
+	"github.com/Vikrez22/phpvm/internal/paths"
 	"github.com/Vikrez22/phpvm/internal/resolver"
 	"github.com/Vikrez22/phpvm/registry"
 	"github.com/spf13/cobra"
@@ -31,8 +33,10 @@ var listCmd = &cobra.Command{
 				versions = reg.AvailablePHP()
 			case "nginx":
 				versions = reg.AvailableNginx()
+			case "mysql":
+				versions = reg.AvailableMySQL()
 			default:
-				return fmt.Errorf("available registry listing currently supports php and nginx")
+				return fmt.Errorf("available registry listing currently supports php, nginx, and mysql")
 			}
 			if len(versions) == 0 {
 				fmt.Printf("No %s versions available in registry.\n", runtime)
@@ -45,7 +49,7 @@ var listCmd = &cobra.Command{
 			return nil
 		}
 
-		versions, err := resolver.InstalledVersions(runtime)
+		versions, err := installedVersions(runtime)
 		if err != nil {
 			return err
 		}
@@ -61,6 +65,26 @@ var listCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+func installedVersions(runtime string) ([]string, error) {
+	if runtime == "php" {
+		return resolver.InstalledVersions(runtime)
+	}
+	entries, err := os.ReadDir(paths.ServicesDir(runtime))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []string{}, nil
+		}
+		return nil, err
+	}
+	var versions []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			versions = append(versions, entry.Name())
+		}
+	}
+	return versions, nil
 }
 
 func init() {

@@ -58,6 +58,59 @@ func InstallNginx(version string, info *registry.BuildInfo, force bool) error {
 	return nil
 }
 
+func InstallMySQL(version string, info *registry.BuildInfo, force bool) error {
+	destDir := paths.ServiceDir("mysql", version)
+	if _, err := os.Stat(destDir); err == nil {
+		if !force {
+			return fmt.Errorf("MySQL %s is already installed. Use --force to reinstall.", version)
+		}
+		if err := os.RemoveAll(destDir); err != nil {
+			return fmt.Errorf("cannot remove existing MySQL %s: %w", version, err)
+		}
+	}
+
+	fmt.Printf("Installing MySQL %s...\n", version)
+	zipPath, err := downloader.Download(info.URL, downloader.TempDownloadDir(), filepath.Base(info.URL))
+	if err != nil {
+		return err
+	}
+
+	fmt.Print("Verifying checksum... ")
+	if info.SHA256 != "" {
+		err = downloader.VerifySHA256(zipPath, info.SHA256)
+	} else {
+		err = downloader.VerifyMD5(zipPath, info.MD5)
+	}
+	if err != nil {
+		_ = os.Remove(zipPath)
+		return err
+	}
+	fmt.Println("ok")
+
+	stagingDir := filepath.Join(os.TempDir(), "phpvm", "staging", "mysql-"+version)
+	_ = os.RemoveAll(stagingDir)
+	if err := extractZip(zipPath, stagingDir); err != nil {
+		return fmt.Errorf("extraction failed: %w", err)
+	}
+
+	topLevel, err := findSingleDir(stagingDir)
+	if err != nil {
+		topLevel = stagingDir
+	}
+
+	if err := os.MkdirAll(filepath.Dir(destDir), 0755); err != nil {
+		return err
+	}
+	if err := os.Rename(topLevel, destDir); err != nil {
+		return fmt.Errorf("cannot install MySQL: %w", err)
+	}
+	_ = os.RemoveAll(stagingDir)
+	_ = os.Remove(zipPath)
+
+	fmt.Printf("MySQL %s installed\n", version)
+	return nil
+}
+
 func findSingleDir(parent string) (string, error) {
 	entries, err := os.ReadDir(parent)
 	if err != nil {

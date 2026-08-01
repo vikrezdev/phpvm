@@ -40,5 +40,19 @@
         }
       }
     }
+  },
+  "mysql": {
+    "8": {
+      "latest": "8.4.10",
+      "versions": {
+        "8.4.10": {
+          "x64_nts": {
+            "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.10-winx64.zip",
+            "md5": "150f12262df6ac88d43862a0e683eb81",
+            "size_bytes": 267700000
+          }
+        }
+      }
+    }
   }
 }

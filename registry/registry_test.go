@@ -48,3 +48,17 @@ func TestResolveNginxMinor(t *testing.T) {
 		t.Fatalf("missing build info: %#v", info)
 	}
 }
+
+func TestResolveMySQLMajor(t *testing.T) {
+	reg := Default()
+	exact, info, err := reg.ResolveMySQL("8")
+	if err != nil {
+		t.Fatalf("ResolveMySQL returned error: %v", err)
+	}
+	if exact != "8.4.10" {
+		t.Fatalf("exact = %q, want 8.4.10", exact)
+	}
+	if info == nil || info.MD5 == "" {
+		t.Fatalf("missing build info: %#v", info)
+	}
+}

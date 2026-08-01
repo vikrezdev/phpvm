@@ -17,6 +17,7 @@ import (
 	"github.com/Vikrez22/phpvm/internal/paths"
 	"github.com/Vikrez22/phpvm/internal/resolver"
 	"github.com/Vikrez22/phpvm/internal/state"
+	"github.com/Vikrez22/phpvm/registry"
 )
 
 type ServiceStatus struct {
@@ -57,16 +58,148 @@ func (s *Supervisor) Up(startWeb, startDB bool) ([]ServiceStatus, error) {
 	}
 
 	if startDB && s.Manifest.Database != nil && s.Manifest.Database.Engine != "" && s.Manifest.Database.Engine != "none" {
-		statuses = append(statuses, ServiceStatus{
-			Name:  s.Manifest.Database.Engine,
-			Error: "database services are not implemented until the next Phase 4 slice",
-		})
+		status, err := s.startDatabase()
+		if err != nil {
+			status.Error = err.Error()
+		}
+		statuses = append(statuses, status)
 	}
 
 	if err := s.State.Save(); err != nil {
 		return statuses, err
 	}
 	return statuses, nil
+}
+
+func (s *Supervisor) startDatabase() (ServiceStatus, error) {
+	if s.Manifest.Database == nil || s.Manifest.Database.Engine == "" || s.Manifest.Database.Engine == "none" {
+		return ServiceStatus{Name: "mysql"}, nil
+	}
+	switch s.Manifest.Database.Engine {
+	case "mysql":
+		return s.startMySQL()
+	default:
+		return ServiceStatus{Name: s.Manifest.Database.Engine}, fmt.Errorf("%s database services are not implemented yet", s.Manifest.Database.Engine)
+	}
+}
+
+func (s *Supervisor) startMySQL() (ServiceStatus, error) {
+	status := ServiceStatus{Name: "mysql"}
+	if existing := s.State.RunningPIDs["mysql"]; existing != 0 && IsProcessRunning(existing) {
+		status.PID = existing
+		status.Port = s.State.AllocatedPorts["mysql"]
+		status.Running = true
+		return status, nil
+	}
+
+	reg, err := registry.Load()
+	if err != nil {
+		return status, err
+	}
+	exact, _, err := reg.ResolveMySQL(s.Manifest.Database.Version)
+	if err != nil {
+		return status, err
+	}
+	mysqld := paths.MySQLdExe(exact)
+	if _, err := os.Stat(mysqld); err != nil {
+		return status, fmt.Errorf("MySQL %s is not installed\nRun: phpvm install mysql@%s", s.Manifest.Database.Version, s.Manifest.Database.Version)
+	}
+
+	port, err := s.State.AllocatePort("mysql", 0)
+	if err != nil {
+		return status, err
+	}
+	status.Port = port
+
+	dataDir := paths.ProjectMySQLDataDir(s.Manifest.ProjectRoot)
+	if err := os.MkdirAll(dataDir, 0755); err != nil {
+		return status, err
+	}
+	if !mysqlDataDirInitialized(dataDir) {
+		if err := s.initializeMySQL(mysqld, exact, dataDir); err != nil {
+			return status, err
+		}
+	}
+
+	configPath, err := s.writeMySQLConfig(exact, dataDir, port)
+	if err != nil {
+		return status, err
+	}
+
+	logFile, err := os.OpenFile(filepath.Join(s.LogDir, "mysql.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return status, err
+	}
+	defer logFile.Close()
+
+	cmd := exec.Command(mysqld, "--defaults-file="+configPath, "--console")
+	cmd.Dir = paths.ServiceDir("mysql", exact)
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	if err := cmd.Start(); err != nil {
+		return status, fmt.Errorf("cannot start MySQL: %w\nCheck that Microsoft Visual C++ Redistributable 2022 is installed", err)
+	}
+	s.State.RunningPIDs["mysql"] = cmd.Process.Pid
+	status.PID = cmd.Process.Pid
+	status.Running = true
+	_ = cmd.Process.Release()
+	return status, nil
+}
+
+func (s *Supervisor) initializeMySQL(mysqld, version, dataDir string) error {
+	logPath := filepath.Join(s.LogDir, "mysql-init.log")
+	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	defer logFile.Close()
+
+	cmd := exec.Command(mysqld,
+		"--no-defaults",
+		"--initialize-insecure",
+		"--basedir="+paths.ServiceDir("mysql", version),
+		"--datadir="+dataDir,
+		"--console",
+	)
+	cmd.Dir = paths.ServiceDir("mysql", version)
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("cannot initialize MySQL data directory: %w\nSee: %s\nCheck that Microsoft Visual C++ Redistributable 2022 is installed", err, logPath)
+	}
+	return nil
+}
+
+func (s *Supervisor) writeMySQLConfig(version, dataDir string, port int) (string, error) {
+	mysqlDir := paths.ProjectMySQLDir(s.Manifest.ProjectRoot)
+	if err := os.MkdirAll(mysqlDir, 0755); err != nil {
+		return "", err
+	}
+	configPath := filepath.Join(mysqlDir, "my.ini")
+	content := strings.Join([]string{
+		"[mysqld]",
+		"basedir=" + filepath.ToSlash(paths.ServiceDir("mysql", version)),
+		"datadir=" + filepath.ToSlash(dataDir),
+		"port=" + strconv.Itoa(port),
+		"bind-address=127.0.0.1",
+		"skip-networking=0",
+		"mysqlx=0",
+		"console=1",
+		"",
+	}, "\n")
+	if err := os.WriteFile(configPath, []byte(content), 0644); err != nil {
+		return "", err
+	}
+	return configPath, nil
+}
+
+func mysqlDataDirInitialized(dataDir string) bool {
+	for _, name := range []string{"mysql", "performance_schema", "auto.cnf"} {
+		if _, err := os.Stat(filepath.Join(dataDir, name)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Supervisor) Down() ([]ServiceStatus, error) {

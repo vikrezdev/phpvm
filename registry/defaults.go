@@ -46,5 +46,19 @@ func Default() *Registry {
 				},
 			},
 		},
+		MySQL: map[string]RuntimeVersions{
+			"8": {
+				Latest: "8.4.10",
+				Versions: map[string]ArchVariants{
+					"8.4.10": {
+						X64NTS: &BuildInfo{
+							URL:  "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.10-winx64.zip",
+							MD5:  "150f12262df6ac88d43862a0e683eb81",
+							Size: 267700000,
+						},
+					},
+				},
+			},
+		},
 	}
 }

@@ -52,6 +52,10 @@ func ServiceDir(service, version string) string {
 	return filepath.Join(Root(), "services", service, version)
 }
 
+func ServicesDir(service string) string {
+	return filepath.Join(Root(), "services", service)
+}
+
 func ServiceBin(service, version, binary string) string {
 	return filepath.Join(ServiceDir(service, version), "bin", binary)
 }
@@ -89,4 +93,12 @@ func ProjectIniFile(projectRoot string) string {
 
 func ProjectLogDir(projectRoot string) string {
 	return filepath.Join(ProjectStateDir(projectRoot), "logs")
+}
+
+func ProjectMySQLDir(projectRoot string) string {
+	return filepath.Join(ProjectStateDir(projectRoot), "mysql")
+}
+
+func ProjectMySQLDataDir(projectRoot string) string {
+	return filepath.Join(ProjectMySQLDir(projectRoot), "data")
 }

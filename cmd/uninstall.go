@@ -22,16 +22,38 @@ var uninstallCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if runtimeName != "php" {
-			return fmt.Errorf("uninstall currently supports PHP only")
-		}
-		rt, err := resolver.ResolvePHP(version)
-		if err != nil {
-			fmt.Printf("PHP %s is not installed.\n", version)
-			return nil
+		installedVersion := version
+		targetDir := ""
+		switch runtimeName {
+		case "php":
+			rt, err := resolver.ResolvePHP(version)
+			if err != nil {
+				fmt.Printf("PHP %s is not installed.\n", version)
+				return nil
+			}
+			installedVersion = rt.PHPVersion
+			targetDir = paths.PHPDir(installedVersion)
+		case "nginx", "mysql":
+			versions, err := installedVersions(runtimeName)
+			if err != nil {
+				return err
+			}
+			for _, candidate := range versions {
+				if candidate == version || strings.HasPrefix(candidate, version+".") {
+					installedVersion = candidate
+					targetDir = paths.ServiceDir(runtimeName, candidate)
+					break
+				}
+			}
+			if targetDir == "" {
+				fmt.Printf("%s %s is not installed.\n", runtimeName, version)
+				return nil
+			}
+		default:
+			return fmt.Errorf("uninstall currently supports php, nginx, and mysql")
 		}
 		if !uninstallYes {
-			fmt.Printf("Remove PHP %s? [y/N] ", rt.PHPVersion)
+			fmt.Printf("Remove %s %s? [y/N] ", runtimeName, installedVersion)
 			reader := bufio.NewReader(os.Stdin)
 			answer, _ := reader.ReadString('\n')
 			if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(answer)), "y") {
@@ -39,10 +61,10 @@ var uninstallCmd = &cobra.Command{
 				return nil
 			}
 		}
-		if err := os.RemoveAll(paths.PHPDir(rt.PHPVersion)); err != nil {
-			return fmt.Errorf("cannot remove PHP %s: %w", rt.PHPVersion, err)
+		if err := os.RemoveAll(targetDir); err != nil {
+			return fmt.Errorf("cannot remove %s %s: %w", runtimeName, installedVersion, err)
 		}
-		fmt.Printf("Removed PHP %s\n", rt.PHPVersion)
+		fmt.Printf("Removed %s %s\n", runtimeName, installedVersion)
 		return nil
 	},
 }
