@@ -50,6 +50,30 @@ var doctorCmd = &cobra.Command{
 			fmt.Printf("ok %d PHP version(s) installed\n", len(versions))
 		}
 
+		if versions, err := installedVersions("nginx"); err == nil && len(versions) > 0 {
+			fmt.Printf("ok %d Nginx version(s) installed\n", len(versions))
+		} else {
+			fmt.Println("warn no Nginx versions installed")
+			fmt.Println("Fix: phpvm install nginx@1.30")
+			warnings++
+		}
+
+		if versions, err := installedVersions("mysql"); err == nil && len(versions) > 0 {
+			fmt.Printf("ok %d MySQL version(s) installed\n", len(versions))
+		} else {
+			fmt.Println("warn no MySQL versions installed")
+			fmt.Println("Fix: phpvm install mysql@8")
+			warnings++
+		}
+
+		if hasVCRedist2022() {
+			fmt.Println("ok Visual C++ Redistributable 2022 appears installed")
+		} else {
+			fmt.Println("warn Visual C++ Redistributable 2022 was not detected")
+			fmt.Println("Fix: install https://aka.ms/vs/17/release/vc_redist.x64.exe")
+			warnings++
+		}
+
 		if os.Getenv("APPDATA") == "" {
 			fmt.Println("warn APPDATA is not set; phpvm will use ~/.phpvm")
 			warnings++
@@ -76,6 +100,20 @@ func writeProbe(dir string) error {
 		return err
 	}
 	return os.Remove(path)
+}
+
+func hasVCRedist2022() bool {
+	paths := []string{
+		`HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64`,
+		`HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64`,
+	}
+	for _, key := range paths {
+		cmd := exec.Command("powershell.exe", "-NoProfile", "-Command", "if (Test-Path '"+key+"') { exit 0 } else { exit 1 }")
+		if err := cmd.Run(); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func init() {

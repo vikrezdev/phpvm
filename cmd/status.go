@@ -58,7 +58,12 @@ var statusCmd = &cobra.Command{
 			}
 		}
 		if m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none" {
-			fmt.Printf("Database: %s %s (managed in Phase 4)\n", m.Database.Engine, m.Database.Version)
+			fmt.Printf("Database: %s %s\n", m.Database.Engine, m.Database.Version)
+			if port := ps.AllocatedPorts["mysql"]; port != 0 {
+				fmt.Printf("DB_HOST=127.0.0.1\n")
+				fmt.Printf("DB_PORT=%d\n", port)
+				fmt.Printf("DB_USER=root\n")
+			}
 		}
 		return nil
 	},

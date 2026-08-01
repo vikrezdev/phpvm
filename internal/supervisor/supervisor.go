@@ -110,6 +110,7 @@ func (s *Supervisor) startMySQL() (ServiceStatus, error) {
 		return status, err
 	}
 	status.Port = port
+	status.URL = fmt.Sprintf("mysql://127.0.0.1:%d", port)
 
 	dataDir := paths.ProjectMySQLDataDir(s.Manifest.ProjectRoot)
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
@@ -488,6 +489,9 @@ func (s *Supervisor) documentRoot() string {
 func serviceURL(name string, port int) string {
 	if name == "web" && port > 0 {
 		return fmt.Sprintf("http://127.0.0.1:%d", port)
+	}
+	if name == "mysql" && port > 0 {
+		return fmt.Sprintf("mysql://127.0.0.1:%d", port)
 	}
 	return ""
 }

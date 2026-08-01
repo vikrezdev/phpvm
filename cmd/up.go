@@ -45,7 +45,13 @@ var upCmd = &cobra.Command{
 				continue
 			}
 			if status.Running {
-				fmt.Printf("%s running on %s (PID %d)\n", status.Name, status.URL, status.PID)
+				if status.URL != "" {
+					fmt.Printf("%s running on %s (PID %d)\n", status.Name, status.URL, status.PID)
+				} else if status.Port != 0 {
+					fmt.Printf("%s running on port %d (PID %d)\n", status.Name, status.Port, status.PID)
+				} else {
+					fmt.Printf("%s running (PID %d)\n", status.Name, status.PID)
+				}
 			}
 		}
 		if upNoDB && m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none" {
