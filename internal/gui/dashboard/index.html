@@ -87,6 +87,22 @@
     }
     .tab-content { display: none; flex-direction: column; gap: 1.5rem; }
     .tab-content.active { display: flex; }
+    .alert-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--warning);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+    .alert-banner.danger {
+      background: rgba(244, 63, 94, 0.1);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: var(--danger);
+    }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.5rem; }
     .card {
       background: var(--card-bg);
@@ -132,14 +148,15 @@
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      transition: background 0.2s ease;
+      transition: background 0.2s ease, opacity 0.2s ease;
     }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #0f172a; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-danger { background: rgba(244, 63, 94, 0.15); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.3); }
-    .btn-danger:hover { background: rgba(244, 63, 94, 0.3); }
+    .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.3); }
     .btn-secondary { background: var(--card-border); color: var(--text); }
-    .btn-secondary:hover { background: #334155; }
+    .btn-secondary:hover:not(:disabled) { background: #334155; }
     .log-box {
       background: #090d16;
       border: 1px solid var(--card-border);
@@ -163,8 +180,6 @@
       border-radius: 8px;
     }
     .health-check.ok { border-left: 4px solid var(--success); }
-    .health-check.warn { border-left: 4px solid var(--warning); }
-    .health-check.error { border-left: 4px solid var(--danger); }
   </style>
 </head>
 <body>
@@ -174,14 +189,26 @@
       <span class="logo-badge">DESKTOP GUI</span>
     </div>
     <nav>
-      <button class="nav-btn active" onclick="switchTab('projects')">Projects</button>
-      <button class="nav-btn" onclick="switchTab('packs')">Runtime Packs</button>
-      <button class="nav-btn" onclick="switchTab('logs')">Live Logs</button>
-      <button class="nav-btn" onclick="switchTab('doctor')">Doctor</button>
+      <button class="nav-btn active" onclick="switchTab('projects', event)">Projects</button>
+      <button class="nav-btn" onclick="switchTab('packs', event)">Runtime Packs</button>
+      <button class="nav-btn" onclick="switchTab('logs', event)">Live Logs</button>
+      <button class="nav-btn" onclick="switchTab('doctor', event)">Doctor</button>
     </nav>
   </header>
 
   <main>
+    <!-- Notification Banner -->
+    <div id="notice-banner" class="alert-banner" style="display:none;">
+      <span id="notice-message">No runtime.yml found in current directory.</span>
+      <button class="btn btn-primary" onclick="initProject()" style="flex:none;">Create runtime.yml</button>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="alert-banner danger" style="display:none;">
+      <span id="error-message"></span>
+      <button class="btn btn-secondary" onclick="hideError()" style="flex:none;">Dismiss</button>
+    </div>
+
     <!-- Projects Tab -->
     <section id="tab-projects" class="tab-content active">
       <h2>Active Projects & Services</h2>
@@ -197,8 +224,8 @@
             <div class="meta-item"><span>Database:</span><span class="meta-value" id="current-db">-</span></div>
           </div>
           <div class="btn-group">
-            <button class="btn btn-primary" onclick="startServices()">Start Services</button>
-            <button class="btn btn-danger" onclick="stopServices()">Stop Services</button>
+            <button class="btn btn-primary" id="btn-start" onclick="startServices()">Start Services</button>
+            <button class="btn btn-danger" id="btn-stop" onclick="stopServices()">Stop Services</button>
           </div>
         </div>
       </div>
@@ -248,19 +275,43 @@
   </main>
 
   <script>
-    function switchTab(tabId) {
+    function switchTab(tabId, evt) {
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-      event.target.classList.add('active');
+      if (evt && evt.target) evt.target.classList.add('active');
       document.getElementById('tab-' + tabId).classList.add('active');
       if (tabId === 'logs') fetchLogs();
       if (tabId === 'doctor') fetchDoctor();
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById('error-banner');
+      document.getElementById('error-message').innerText = msg;
+      banner.style.display = 'flex';
+    }
+
+    function hideError() {
+      document.getElementById('error-banner').style.display = 'none';
     }
 
     async function fetchStatus() {
       try {
         const res = await fetch('/api/status');
         const data = await res.json();
+        
+        if (!data.manifest_found) {
+          document.getElementById('notice-banner').style.display = 'flex';
+          document.getElementById('notice-message').innerText = data.error || 'No runtime.yml found in current directory.';
+          document.getElementById('current-project-name').innerText = 'No Manifest';
+          document.getElementById('btn-start').disabled = true;
+          document.getElementById('btn-stop').disabled = true;
+          return;
+        }
+
+        document.getElementById('notice-banner').style.display = 'none';
+        document.getElementById('btn-start').disabled = false;
+        document.getElementById('btn-stop').disabled = false;
+
         if (data.project) {
           document.getElementById('current-project-name').innerText = data.project.name || 'Local Project';
           document.getElementById('current-php').innerText = 'PHP ' + (data.project.php || '8.3');
@@ -277,14 +328,60 @@
       }
     }
 
+    async function initProject() {
+      hideError();
+      try {
+        const res = await fetch('/api/init', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('notice-banner').style.display = 'none';
+          fetchStatus();
+        } else {
+          showError(data.error || 'Failed to create runtime.yml');
+        }
+      } catch (err) {
+        showError('Network error while initializing project.');
+      }
+    }
+
     async function startServices() {
-      await fetch('/api/up', { method: 'POST' });
-      fetchStatus();
+      hideError();
+      const startBtn = document.getElementById('btn-start');
+      startBtn.disabled = true;
+      startBtn.innerText = 'Starting...';
+      try {
+        const res = await fetch('/api/up', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) {
+          showError(data.error || 'Failed to start services.');
+        }
+      } catch (err) {
+        showError('Network error while starting services.');
+      } finally {
+        startBtn.disabled = false;
+        startBtn.innerText = 'Start Services';
+        fetchStatus();
+      }
     }
 
     async function stopServices() {
-      await fetch('/api/down', { method: 'POST' });
-      fetchStatus();
+      hideError();
+      const stopBtn = document.getElementById('btn-stop');
+      stopBtn.disabled = true;
+      stopBtn.innerText = 'Stopping...';
+      try {
+        const res = await fetch('/api/down', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) {
+          showError(data.error || 'Failed to stop services.');
+        }
+      } catch (err) {
+        showError('Network error while stopping services.');
+      } finally {
+        stopBtn.disabled = false;
+        stopBtn.innerText = 'Stop Services';
+        fetchStatus();
+      }
     }
 
     async function fetchLogs() {

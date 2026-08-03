@@ -42,6 +42,7 @@ func (s *Server) Start() (string, error) {
 	})
 
 	mux.HandleFunc("/api/status", handleStatus)
+	mux.HandleFunc("/api/init", handleInit)
 	mux.HandleFunc("/api/up", handleUp)
 	mux.HandleFunc("/api/down", handleDown)
 	mux.HandleFunc("/api/logs", handleLogs)
@@ -61,13 +62,17 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	cwd, err := os.Getwd()
 	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": err.Error()})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": err.Error(), "manifest_found": false})
 		return
 	}
 
 	m, err := manifest.Find(cwd)
 	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{"project": nil})
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"manifest_found": false,
+			"project_dir":    cwd,
+			"error":          "No runtime.yml found in " + cwd,
+		})
 		return
 	}
 
@@ -97,6 +102,7 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"manifest_found": true,
 		"project": map[string]interface{}{
 			"name":    name,
 			"php":     m.Runtime.PHP,
@@ -107,53 +113,91 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func handleUp(w http.ResponseWriter, r *http.Request) {
+func handleInit(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Method not allowed"})
+		return
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
+		return
+	}
+	manifestPath := filepath.Join(cwd, "runtime.yml")
+	name := filepath.Base(cwd)
+	content := strings.Join([]string{
+		"# runtime.yml - managed by phpvm",
+		`phpvm: "1"`,
+		"",
+		"runtime:",
+		`  php: "8.3"`,
+		"",
+		"server:",
+		"  engine: nginx",
+		"  root: public",
+		"",
+		"project:",
+		"  name: " + name,
+		"  domain: " + strings.ToLower(name) + ".local",
+		"",
+	}, "\n")
+
+	if err := os.WriteFile(manifestPath, []byte(content), 0644); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "message": "Created runtime.yml"})
+}
+
+func handleUp(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Method not allowed"})
 		return
 	}
 	cwd, _ := os.Getwd()
 	m, err := manifest.Find(cwd)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
 	}
 	rt, err := resolver.ResolveFromManifest(m)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
 	}
 	ps, _ := state.Load(m.ProjectRoot)
 	sup := supervisor.New(m, rt, ps)
 	statuses, err := sup.Up(true, true)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error(), "services": statuses})
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "services": statuses})
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "services": statuses})
 }
 
 func handleDown(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Method not allowed"})
 		return
 	}
 	cwd, _ := os.Getwd()
 	m, err := manifest.Find(cwd)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
 	}
 	ps, _ := state.Load(m.ProjectRoot)
 	sup := supervisor.New(m, nil, ps)
 	statuses, err := sup.Down()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error(), "services": statuses})
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "services": statuses})
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "services": statuses})
 }
 
 func handleLogs(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +208,8 @@ func handleLogs(w http.ResponseWriter, r *http.Request) {
 	cwd, _ := os.Getwd()
 	m, err := manifest.Find(cwd)
 	if err != nil {
-		http.Error(w, "Manifest not found", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "text/plain")
+		w.Write([]byte("No runtime.yml manifest found in current directory."))
 		return
 	}
 	logDir := paths.ProjectLogDir(m.ProjectRoot)
