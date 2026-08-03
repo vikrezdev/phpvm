@@ -398,8 +398,12 @@ http {
     sendfile on;
     keepalive_timeout 65;
 
+    client_body_temp_path "{{.TempDir}}/client_body_temp";
+    proxy_temp_path "{{.TempDir}}/proxy_temp";
+    fastcgi_temp_path "{{.TempDir}}/fastcgi_temp";
+
     server {
-        listen {{.Port}};
+        listen 127.0.0.1:{{.Port}};
         server_name localhost {{.Domain}};
         root "{{.DocRoot}}";
         index index.php index.html;
@@ -456,6 +460,9 @@ func (s *Supervisor) startNginx() (ServiceStatus, error) {
 	confPath := filepath.Join(confDir, "nginx.conf")
 	pidFile := filepath.Join(confDir, "nginx.pid")
 	serviceDir := paths.ServiceDir("nginx", defaultNginxVersion)
+	tempDir := filepath.Join(serviceDir, "temp")
+	_ = os.MkdirAll(filepath.Join(serviceDir, "logs"), 0755)
+	_ = os.MkdirAll(tempDir, 0755)
 
 	domain := "localhost"
 	if s.Manifest.Project != nil && s.Manifest.Project.Domain != "" {
@@ -471,6 +478,7 @@ func (s *Supervisor) startNginx() (ServiceStatus, error) {
 		"CGIPort":       strconv.Itoa(cgiPort),
 		"DocRoot":       filepath.ToSlash(s.documentRoot()),
 		"Domain":        domain,
+		"TempDir":       filepath.ToSlash(tempDir),
 	}
 	tmpl, err := template.New("nginx").Parse(nginxConfigTemplate)
 	if err != nil {
@@ -497,18 +505,33 @@ func (s *Supervisor) startNginx() (ServiceStatus, error) {
 	if err := cmd.Start(); err != nil {
 		return status, fmt.Errorf("cannot start Nginx: %w", err)
 	}
-	s.State.RunningPIDs["web"] = cmd.Process.Pid
-	status.PID = cmd.Process.Pid
-	status.Port = port
-	status.URL = serviceURL("web", port)
-	status.Running = true
 	_ = cmd.Process.Release()
 	if err := waitForPortBound(port); err != nil {
-		_ = stopProcess(status.PID)
+		if pid := readPIDFile(pidFile); pid > 0 {
+			_ = stopProcess(pid)
+		}
 		delete(s.State.RunningPIDs, "web")
 		return status, err
 	}
+	realPID := cmd.Process.Pid
+	if pid := readPIDFile(pidFile); pid > 0 {
+		realPID = pid
+	}
+	s.State.RunningPIDs["web"] = realPID
+	status.PID = realPID
+	status.Port = port
+	status.URL = serviceURL("web", port)
+	status.Running = true
 	return status, nil
+}
+
+func readPIDFile(path string) int {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	pid, _ := strconv.Atoi(strings.TrimSpace(string(data)))
+	return pid
 }
 
 func (s *Supervisor) startPHPCGI(port int) error {
@@ -523,12 +546,13 @@ func (s *Supervisor) startPHPCGI(port int) error {
 
 	cmd := exec.Command(s.Runtime.PHPCGIExe, "-b", fmt.Sprintf("127.0.0.1:%d", port), "-c", s.Runtime.PHPIniPath)
 	cmd.Dir = s.Manifest.ProjectRoot
-	cmd.Env = injector.BuildEnv(injector.Runtime{
+	env := injector.BuildEnv(injector.Runtime{
 		PHPBinDir:  s.Runtime.PHPBinDir,
 		PHPIniPath: s.Runtime.PHPIniPath,
 		PHPVersion: s.Runtime.PHPVersion,
 		ProjectID:  s.State.ProjectHash,
 	})
+	cmd.Env = append(env, "PHP_FCGI_MAX_REQUESTS=0")
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	if err := cmd.Start(); err != nil {
@@ -547,7 +571,7 @@ func (s *Supervisor) startPHPCGI(port int) error {
 func waitForPortBound(port int) error {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if !isPortFree(port) {
+		if isPortBound(port) {
 			return nil
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -555,13 +579,22 @@ func waitForPortBound(port int) error {
 	return fmt.Errorf("service did not bind to port %d within 5s", port)
 }
 
-func isPortFree(port int) bool {
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+func isPortBound(port int) bool {
+	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond)
+	if err == nil {
+		conn.Close()
+		return true
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", port))
 	if err != nil {
-		return false
+		return true
 	}
 	_ = ln.Close()
-	return true
+	return false
+}
+
+func isPortFree(port int) bool {
+	return !isPortBound(port)
 }
 
 func (s *Supervisor) webServerEnabled() bool {
