@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Vikrez22/phpvm/internal/ini"
 	"github.com/Vikrez22/phpvm/internal/manifest"
 	"github.com/Vikrez22/phpvm/internal/paths"
 	"github.com/Vikrez22/phpvm/internal/resolver"
@@ -77,21 +78,23 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ps, _ := state.Load(m.ProjectRoot)
-	running := false
 	webURL := ""
 	dbURL := ""
+	dbConfigured := m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none"
 
 	if ps != nil {
-		for name, pid := range ps.RunningPIDs {
-			if supervisor.IsProcessRunning(pid) {
-				running = true
-				port := ps.AllocatedPorts[name]
-				if name == "web" && port > 0 {
-					webURL = fmt.Sprintf("http://127.0.0.1:%d", port)
-				}
-				if name == "mysql" && port > 0 {
-					dbURL = fmt.Sprintf("mysql://127.0.0.1:%d", port)
-				}
+		rt, _ := resolver.ResolveFromManifest(m)
+		sup := supervisor.New(m, rt, ps)
+		sup.CleanupStalePIDs()
+
+		if pid := ps.RunningPIDs["web"]; pid != 0 && supervisor.IsProcessRunning(pid) {
+			if port := ps.AllocatedPorts["web"]; port > 0 {
+				webURL = fmt.Sprintf("http://127.0.0.1:%d", port)
+			}
+		}
+		if pid := ps.RunningPIDs["mysql"]; pid != 0 && supervisor.IsProcessRunning(pid) {
+			if port := ps.AllocatedPorts["mysql"]; port > 0 {
+				dbURL = fmt.Sprintf("mysql://127.0.0.1:%d", port)
 			}
 		}
 	}
@@ -104,11 +107,12 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"manifest_found": true,
 		"project": map[string]interface{}{
-			"name":    name,
-			"php":     m.Runtime.PHP,
-			"web_url": webURL,
-			"db_url":  dbURL,
-			"running": running,
+			"name":          name,
+			"php":           m.Runtime.PHP,
+			"web_url":       webURL,
+			"db_url":        dbURL,
+			"db_configured": dbConfigured,
+			"running":       webURL != "" || dbURL != "",
 		},
 	})
 }
@@ -168,6 +172,12 @@ func handleUp(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
 	}
+	iniPath, err := ini.Generate(m.ProjectRoot, m, rt)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
+		return
+	}
+	rt.PHPIniPath = iniPath
 	ps, _ := state.Load(m.ProjectRoot)
 	sup := supervisor.New(m, rt, ps)
 	statuses, err := sup.Up(true, true)

@@ -315,8 +315,22 @@
         if (data.project) {
           document.getElementById('current-project-name').innerText = data.project.name || 'Local Project';
           document.getElementById('current-php').innerText = 'PHP ' + (data.project.php || '8.3');
-          document.getElementById('current-web').innerText = data.project.web_url || 'Stopped';
-          document.getElementById('current-db').innerText = data.project.db_url || 'Stopped';
+
+          const webElem = document.getElementById('current-web');
+          if (data.project.web_url) {
+            webElem.innerHTML = `<a href="${data.project.web_url}" target="_blank" style="color:var(--primary);text-decoration:underline;">${data.project.web_url}</a>`;
+          } else {
+            webElem.innerHTML = '<span style="color:var(--text-muted);">Stopped</span>';
+          }
+
+          const dbElem = document.getElementById('current-db');
+          if (data.project.db_url) {
+            dbElem.innerHTML = `<span style="color:var(--success);">${data.project.db_url}</span>`;
+          } else if (!data.project.db_configured) {
+            dbElem.innerHTML = '<span style="color:var(--text-muted);font-size:0.8rem;">Not configured</span>';
+          } else {
+            dbElem.innerHTML = '<span style="color:var(--text-muted);">Stopped</span>';
+          }
 
           const isRunning = data.project.running;
           const statusPill = document.getElementById('current-project-status');
