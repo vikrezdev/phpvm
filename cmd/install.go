@@ -27,16 +27,18 @@ var installCmd = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			if err := installPHP(m.Runtime.PHP); err != nil {
+			if err := installPHP(m.Runtime.PHP); err != nil && !strings.Contains(err.Error(), "already installed") {
 				return err
 			}
 			if m.Server != nil && m.Server.Engine == "nginx" {
-				if err := installNginx("1.30"); err != nil {
+				if err := installNginx("1.30"); err != nil && !strings.Contains(err.Error(), "already installed") {
 					return err
 				}
 			}
 			if m.Database != nil && m.Database.Engine == "mysql" {
-				return installMySQL(m.Database.Version)
+				if err := installMySQL(m.Database.Version); err != nil && !strings.Contains(err.Error(), "already installed") {
+					return err
+				}
 			}
 			return nil
 		}
