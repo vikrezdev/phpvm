@@ -3,6 +3,7 @@ package supervisor
 import (
 	"bytes"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 	"text/template"
+	"time"
 
 	"github.com/Vikrez22/phpvm/internal/injector"
 	"github.com/Vikrez22/phpvm/internal/manifest"
@@ -49,26 +51,77 @@ func New(m *manifest.Manifest, rt *resolver.ResolvedRuntime, ps *state.ProjectSt
 
 func (s *Supervisor) Up(startWeb, startDB bool) ([]ServiceStatus, error) {
 	statuses := []ServiceStatus{}
+	started := []string{}
 	if startWeb && s.webServerEnabled() {
 		status, err := s.startWebServer()
 		if err != nil {
 			status.Error = err.Error()
+			s.rollbackStarted(started)
 		}
 		statuses = append(statuses, status)
+		if err != nil {
+			_ = s.State.Save()
+			return statuses, nil
+		}
+		if status.Running {
+			started = append(started, status.Name)
+		}
 	}
 
 	if startDB && s.Manifest.Database != nil && s.Manifest.Database.Engine != "" && s.Manifest.Database.Engine != "none" {
 		status, err := s.startDatabase()
 		if err != nil {
 			status.Error = err.Error()
+			s.rollbackStarted(started)
 		}
 		statuses = append(statuses, status)
+		if err != nil {
+			_ = s.State.Save()
+			return statuses, nil
+		}
+		if status.Running {
+			started = append(started, status.Name)
+		}
 	}
 
 	if err := s.State.Save(); err != nil {
 		return statuses, err
 	}
 	return statuses, nil
+}
+
+func (s *Supervisor) CleanupStalePIDs() []ServiceStatus {
+	cleaned := []ServiceStatus{}
+	for name, pid := range s.State.RunningPIDs {
+		if IsProcessRunning(pid) {
+			continue
+		}
+		cleaned = append(cleaned, ServiceStatus{
+			Name:    name,
+			Running: false,
+			PID:     pid,
+			Port:    s.State.AllocatedPorts[name],
+			URL:     serviceURL(name, s.State.AllocatedPorts[name]),
+		})
+		delete(s.State.RunningPIDs, name)
+	}
+	return cleaned
+}
+
+func (s *Supervisor) rollbackStarted(names []string) {
+	for i := len(names) - 1; i >= 0; i-- {
+		name := names[i]
+		pid := s.State.RunningPIDs[name]
+		if pid != 0 && IsProcessRunning(pid) {
+			_ = stopProcess(pid)
+		}
+		delete(s.State.RunningPIDs, name)
+	}
+	// Nginx depends on php-cgi; roll it back too if web failed after CGI start.
+	if pid := s.State.RunningPIDs["php-cgi"]; pid != 0 && IsProcessRunning(pid) {
+		_ = stopProcess(pid)
+	}
+	delete(s.State.RunningPIDs, "php-cgi")
 }
 
 func (s *Supervisor) startDatabase() (ServiceStatus, error) {
@@ -144,6 +197,11 @@ func (s *Supervisor) startMySQL() (ServiceStatus, error) {
 	status.PID = cmd.Process.Pid
 	status.Running = true
 	_ = cmd.Process.Release()
+	if err := waitForPortBound(port); err != nil {
+		_ = stopProcess(status.PID)
+		delete(s.State.RunningPIDs, "mysql")
+		return status, err
+	}
 	return status, nil
 }
 
@@ -205,6 +263,7 @@ func mysqlDataDirInitialized(dataDir string) bool {
 
 func (s *Supervisor) Down() ([]ServiceStatus, error) {
 	statuses := []ServiceStatus{}
+	statuses = append(statuses, s.CleanupStalePIDs()...)
 	for name, pid := range s.State.RunningPIDs {
 		status := ServiceStatus{Name: name, PID: pid, Port: s.State.AllocatedPorts[name]}
 		if !IsProcessRunning(pid) {
@@ -230,6 +289,7 @@ func (s *Supervisor) Down() ([]ServiceStatus, error) {
 
 func (s *Supervisor) Status() []ServiceStatus {
 	statuses := []ServiceStatus{}
+	statuses = append(statuses, s.CleanupStalePIDs()...)
 	for name, pid := range s.State.RunningPIDs {
 		port := s.State.AllocatedPorts[name]
 		statuses = append(statuses, ServiceStatus{
@@ -240,6 +300,7 @@ func (s *Supervisor) Status() []ServiceStatus {
 			URL:     serviceURL(name, port),
 		})
 	}
+	_ = s.State.Save()
 	return statuses
 }
 
@@ -311,6 +372,11 @@ func (s *Supervisor) startBuiltinServer(engine string) (ServiceStatus, error) {
 	status.PID = cmd.Process.Pid
 	status.Running = true
 	_ = cmd.Process.Release()
+	if err := waitForPortBound(port); err != nil {
+		_ = stopProcess(status.PID)
+		delete(s.State.RunningPIDs, "web")
+		return status, err
+	}
 	return status, nil
 }
 
@@ -437,6 +503,11 @@ func (s *Supervisor) startNginx() (ServiceStatus, error) {
 	status.URL = serviceURL("web", port)
 	status.Running = true
 	_ = cmd.Process.Release()
+	if err := waitForPortBound(port); err != nil {
+		_ = stopProcess(status.PID)
+		delete(s.State.RunningPIDs, "web")
+		return status, err
+	}
 	return status, nil
 }
 
@@ -465,7 +536,32 @@ func (s *Supervisor) startPHPCGI(port int) error {
 	}
 	s.State.RunningPIDs["php-cgi"] = cmd.Process.Pid
 	_ = cmd.Process.Release()
+	if err := waitForPortBound(port); err != nil {
+		_ = stopProcess(cmd.Process.Pid)
+		delete(s.State.RunningPIDs, "php-cgi")
+		return err
+	}
 	return nil
+}
+
+func waitForPortBound(port int) error {
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if !isPortFree(port) {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return fmt.Errorf("service did not bind to port %d within 5s", port)
+}
+
+func isPortFree(port int) bool {
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return false
+	}
+	_ = ln.Close()
+	return true
 }
 
 func (s *Supervisor) webServerEnabled() bool {

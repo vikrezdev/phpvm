@@ -48,6 +48,8 @@ var statusCmd = &cobra.Command{
 					stateText := "stopped"
 					if status.Running {
 						stateText = "running"
+					} else {
+						stateText = "stale, cleaned"
 					}
 					if status.URL != "" {
 						fmt.Printf("  %s: %s PID %d %s\n", status.Name, stateText, status.PID, status.URL)

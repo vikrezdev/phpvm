@@ -2,6 +2,9 @@ package cmd
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/Vikrez22/phpvm/internal/injector"
 	"github.com/Vikrez22/phpvm/internal/state"
@@ -57,6 +60,9 @@ var upCmd = &cobra.Command{
 		if upNoDB && m.Database != nil && m.Database.Engine != "" && m.Database.Engine != "none" {
 			fmt.Println("Database skipped")
 		}
+		if m.Project != nil && m.Project.Domain != "" {
+			checkDomainHosts(m.Project.Domain)
+		}
 		fmt.Println("Environment injected")
 		if !upOpenShell {
 			return nil
@@ -76,4 +82,23 @@ func init() {
 	upCmd.Flags().BoolVar(&upNoServer, "no-server", false, "Skip starting web server")
 	upCmd.Flags().BoolVar(&upNoDB, "no-db", false, "Skip starting database")
 	rootCmd.AddCommand(upCmd)
+}
+
+func checkDomainHosts(domain string) {
+	if domain == "" || domain == "localhost" {
+		return
+	}
+	winDir := os.Getenv("WINDIR")
+	if winDir == "" {
+		winDir = `C:\Windows`
+	}
+	hostsPath := filepath.Join(winDir, "System32", "drivers", "etc", "hosts")
+	data, err := os.ReadFile(hostsPath)
+	if err != nil {
+		return
+	}
+	if !strings.Contains(string(data), domain) {
+		fmt.Printf("Notice: domain '%s' is not mapped in %s\n", domain, hostsPath)
+		fmt.Printf("Add: 127.0.0.1 %s\n", domain)
+	}
 }

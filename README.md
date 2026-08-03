@@ -2,14 +2,13 @@
 
 > "Git for local PHP runtimes."
 
-phpvm is an open-source, Windows-first runtime orchestration tool that gives every PHP project its own isolated environment — the right PHP version, extensions, and services — without touching global machine state.
+`phpvm` is an open-source, Windows-first runtime orchestration tool that gives every PHP project its own isolated environment — the exact PHP version, extensions, web server (Nginx or PHP built-in), and database (MySQL) — without touching global machine state.
 
 ---
 
 ## The Problem It Solves
 
-XAMPP assumes one machine = one PHP environment.  
-Modern developers work across multiple projects with conflicting requirements.
+XAMPP assumes one machine = one PHP environment. Modern developers work across multiple projects with conflicting requirements:
 
 | Project | Needs |
 |---|---|
@@ -18,17 +17,52 @@ Modern developers work across multiple projects with conflicting requirements.
 | Legacy WordPress | PHP 7.4 |
 | Experimental | PHP 8.4 |
 
-Switching manually means: broken configs, DLL conflicts, Apache crashes, duplicated installs, and wasted hours.
-
-phpvm eliminates this entirely.
+Switching manually means broken configs, DLL conflicts, web server crashes, duplicated installs, and wasted hours. `phpvm` eliminates this entirely.
 
 ---
 
-## How It Works (30-second version)
+## Quick Start (30 Seconds)
 
-1. Drop a `runtime.yml` in your project root
-2. Run `phpvm up`
-3. The correct PHP version, extensions, and services activate — **scoped only to that project** — without mutating your machine globally
+### 1. Install `phpvm`
+```powershell
+irm https://raw.githubusercontent.com/Vikrez22/phpvm/main/install.ps1 | iex
+```
+
+### 2. Initialize your project
+```powershell
+cd C:\my-project
+phpvm init
+```
+
+### 3. Install required runtimes & start environment
+```powershell
+phpvm install
+phpvm up
+```
+
+The correct PHP version, enabled extensions, Nginx web server, and MySQL database activate — **scoped only to that project** — without mutating your global system PATH.
+
+---
+
+## Command Reference
+
+| Command | Description |
+|---|---|
+| `phpvm init` | Generate a `runtime.yml` manifest in the current directory |
+| `phpvm install [pack]` | Install a runtime pack (`php@8.3`, `nginx@1.30`, `mysql@8`) or all manifest requirements |
+| `phpvm up` | Start project web/database services & inject environment into shell |
+| `phpvm status` | Show PIDs, allocated ports, database connection details, and health |
+| `phpvm logs [service]` | View live log output for `web`, `mysql`, `nginx`, or `php-cgi` |
+| `phpvm down [--all]` | Stop running project services (or all projects using `--all`) |
+| `phpvm run <cmd>` | Execute a command using the project's isolated PHP runtime |
+| `phpvm shell` | Launch an interactive PowerShell session scoped to the project PHP |
+| `phpvm use <version>` | Switch local terminal session to a specific installed PHP version |
+| `phpvm list [--available]` | List installed (or available upstream) PHP and service packs |
+| `phpvm uninstall <pack>` | Remove an installed runtime or service pack |
+| `phpvm snapshot <name>` | Backup project runtime state to a `.tar.gz` archive |
+| `phpvm restore <name>` | Restore project runtime state from a backup archive |
+| `phpvm doctor` | Diagnose environment health, VC++ redistributables, & PATH conflicts |
+| `phpvm update` | Self-update `phpvm` binary and download fresh upstream registry metadata |
 
 ---
 
@@ -36,90 +70,46 @@ phpvm eliminates this entirely.
 
 | Concept | What it means |
 |---|---|
-| **Runtime Pack** | An immutable, isolated folder containing a specific PHP version + its extensions |
-| **Runtime Manifest** | A `runtime.yml` file in the project root declaring what the project needs |
-| **Environment Injection** | Temporarily scoping the correct PATH to the active terminal session only |
-| **Process Supervisor** | A lightweight daemon managing per-project Apache/Nginx, MySQL, queues |
+| **Runtime Pack** | An immutable, isolated folder containing a specific PHP version + extensions (`%APPDATA%\phpvm\runtimes`) |
+| **Runtime Manifest** | A `runtime.yml` file in the project root declaring project dependencies |
+| **Environment Injection** | Temporarily scoping `PATH` and `PHP_INI_SCAN_DIR` to the active shell session only |
+| **Process Supervisor** | Lightweight manager supervising per-project Nginx, PHP-CGI, and MySQL processes |
 
 ---
 
-## Agent Navigation Guide
-
-If you are an AI agent working on this codebase, read files in this order:
-
-```
-1. README.md                          ← you are here
-2. docs/architecture/OVERVIEW.md      ← system architecture + data flow
-3. docs/architecture/RUNTIME_PACKS.md ← immutable runtime pack design
-4. docs/architecture/ENV_INJECTION.md ← how PATH scoping works on Windows
-5. docs/specs/MANIFEST_SPEC.md        ← runtime.yml format + validation rules
-6. docs/specs/CLI_SPEC.md             ← all CLI commands, flags, behavior
-7. docs/agent-guides/PHASE_1.md       ← what to build first
-8. docs/agent-guides/PHASE_2.md       ← core engine implementation
-9. docs/agent-guides/PHASE_3.md       ← CLI implementation
-10. docs/agent-guides/PHASE_4.md      ← process supervisor
-```
-
----
-
-## Repository Structure (Target)
+## Repository Structure
 
 ```
 phpvm/
-├── README.md
-├── runtime.yml.example
-├── go.mod
-├── go.sum
-├── main.go
-├── cmd/                        ← CLI command handlers (Cobra)
-│   ├── root.go
-│   ├── up.go
-│   ├── use.go
-│   ├── install.go
-│   ├── init.go
-│   ├── snapshot.go
-│   └── status.go
+├── cmd/                        ← Cobra CLI command handlers (up, down, status, logs, etc.)
 ├── internal/
 │   ├── manifest/               ← runtime.yml parsing + validation
-│   ├── resolver/               ← matches manifest → installed runtime pack
-│   ├── injector/               ← scoped PATH injection (Windows)
-│   ├── downloader/             ← fetches PHP builds from registry
-│   ├── packs/                  ← runtime pack management
-│   ├── supervisor/             ← process lifecycle (Apache, MySQL, etc.)
-│   └── proxy/                  ← reverse proxy for .local domains
-├── registry/                   ← known PHP versions + download URLs
-├── docs/
-│   ├── architecture/
-│   ├── specs/
-│   └── agent-guides/
-└── testdata/
+│   ├── resolver/               ← Matches manifest → installed runtime packs
+│   ├── injector/               ← Scoped PATH injection for Windows sessions
+│   ├── downloader/             ← Fetches PHP/Nginx/MySQL builds with SHA256/MD5 validation
+│   ├── packs/                  ← Runtime & service pack management
+│   ├── supervisor/             ← Process supervision (Nginx, PHP-CGI, MySQL)
+│   ├── state/                  ← Per-project state (.phpvm/state.json, port allocation)
+│   ├── ini/                    ← Scoped php.ini generation
+│   └── paths/                  ← Standardized directory paths (%APPDATA%\phpvm)
+├── registry/                   ← Downstream registry index & URLs
+├── install.ps1                 ← One-line PowerShell installation script
+└── .github/workflows/          ← CI/CD automated release pipeline
 ```
-
----
-
-## Tech Stack
-
-| Layer | Choice | Reason |
-|---|---|---|
-| Core language | Go | Single binary, fast CLI, excellent process management, Windows support |
-| CLI framework | Cobra + Viper | Industry standard for Go CLIs |
-| Process management | os/exec + custom supervisor | Lightweight, no daemon overhead |
-| Config format | YAML | Familiar to PHP devs (docker-compose, Laravel) |
-| Distribution | Single `.exe` + install script | Zero-friction for Windows devs |
 
 ---
 
 ## Guiding Principles
 
-1. **No global mutation** — phpvm never permanently changes your system PATH or overwrites global configs
-2. **Immutable runtime packs** — installed PHP versions are never modified after install
+1. **No global mutation** — `phpvm` never permanently changes your system PATH or overwrites global configs
+2. **Immutable runtime packs** — installed PHP versions are never modified after installation
 3. **Project-scoped** — every setting, every service, every port is tied to a project
-4. **Explicit over magic** — runtime.yml is always the source of truth
-5. **Fast** — `phpvm up` should take under 2 seconds on a warm cache
-6. **Windows-first** — solve the hardest platform properly; don't paper over it
+4. **Explicit over magic** — `runtime.yml` is always the source of truth
+5. **Fast** — `phpvm up` starts services under 2 seconds on a warm cache
+6. **Windows-first** — built natively for Windows environment isolation
 
 ---
 
 ## Status
 
-🔴 Pre-development — architecture phase
+🟢 **Phase 5 — Packaging & Release Distribution** (Core engine, CLI surface, Nginx/PHP-CGI/MySQL supervision, and health diagnostics complete).

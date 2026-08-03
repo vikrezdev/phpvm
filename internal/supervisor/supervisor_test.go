@@ -40,6 +40,22 @@ func TestWriteMySQLConfig(t *testing.T) {
 	}
 }
 
+func TestCleanupStalePIDsRemovesDeadProcess(t *testing.T) {
+	root := t.TempDir()
+	ps := state.New(root)
+	ps.RunningPIDs["web"] = 999999
+	ps.AllocatedPorts["web"] = 8080
+	s := New(&manifest.Manifest{ProjectRoot: root}, &resolver.ResolvedRuntime{}, ps)
+
+	cleaned := s.CleanupStalePIDs()
+	if len(cleaned) != 1 {
+		t.Fatalf("cleaned count = %d, want 1", len(cleaned))
+	}
+	if _, ok := ps.RunningPIDs["web"]; ok {
+		t.Fatal("stale PID was not removed")
+	}
+}
+
 func TestDocumentRootDefaultsToPublic(t *testing.T) {
 	root := t.TempDir()
 	m := &manifest.Manifest{ProjectRoot: root}
