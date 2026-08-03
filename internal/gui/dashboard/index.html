@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>phpvm Dashboard — Runtime & Service Orchestrator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #151c2c;
+      --card-border: #232d42;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #f43f5e;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-main: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(21, 28, 44, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .logo-badge {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    nav { display: flex; gap: 0.5rem; }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .nav-btn.active {
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.2);
+    }
+    main {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .tab-content { display: none; flex-direction: column; gap: 1.5rem; }
+    .tab-content.active { display: flex; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title { font-weight: 600; font-size: 1.1rem; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .status-pill.running { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .status-pill.stopped { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .meta-list { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
+    .meta-item { display: flex; justify-content: space-between; color: var(--text-muted); }
+    .meta-value { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
+    .btn-group { display: flex; gap: 0.5rem; margin-top: auto; }
+    .btn {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s ease;
+    }
+    .btn-primary { background: var(--primary); color: #0f172a; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: rgba(244, 63, 94, 0.15); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.3); }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.3); }
+    .btn-secondary { background: var(--card-border); color: var(--text); }
+    .btn-secondary:hover { background: #334155; }
+    .log-box {
+      background: #090d16;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      height: 380px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .health-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+    .health-check.ok { border-left: 4px solid var(--success); }
+    .health-check.warn { border-left: 4px solid var(--warning); }
+    .health-check.error { border-left: 4px solid var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span>phpvm</span>
+      <span class="logo-badge">DESKTOP GUI</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="switchTab('projects')">Projects</button>
+      <button class="nav-btn" onclick="switchTab('packs')">Runtime Packs</button>
+      <button class="nav-btn" onclick="switchTab('logs')">Live Logs</button>
+      <button class="nav-btn" onclick="switchTab('doctor')">Doctor</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Projects Tab -->
+    <section id="tab-projects" class="tab-content active">
+      <h2>Active Projects & Services</h2>
+      <div id="projects-grid" class="grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="current-project-name">Loading...</span>
+            <span class="status-pill stopped" id="current-project-status"><span class="status-dot"></span>Stopped</span>
+          </div>
+          <div class="meta-list">
+            <div class="meta-item"><span>PHP Version:</span><span class="meta-value" id="current-php">-</span></div>
+            <div class="meta-item"><span>Web Server:</span><span class="meta-value" id="current-web">-</span></div>
+            <div class="meta-item"><span>Database:</span><span class="meta-value" id="current-db">-</span></div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="startServices()">Start Services</button>
+            <button class="btn btn-danger" onclick="stopServices()">Stop Services</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Packs Tab -->
+    <section id="tab-packs" class="tab-content">
+      <h2>Installed & Available Runtime Packs</h2>
+      <div id="packs-grid" class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">PHP 8.3 (NTS x64)</span><span class="status-pill running">Installed</span></div>
+          <div class="meta-list"><div class="meta-item"><span>Source:</span><span class="meta-value">windows.php.net</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Nginx 1.30</span><span class="status-pill running">Installed</span></div>
+          <div class="meta-list"><div class="meta-item"><span>Source:</span><span class="meta-value">nginx.org</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">MySQL 8.4.10 LTS</span><span class="status-pill running">Installed</span></div>
+          <div class="meta-list"><div class="meta-item"><span>Source:</span><span class="meta-value">dev.mysql.com</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logs Tab -->
+    <section id="tab-logs" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Service Logs</h2>
+        <select id="log-service-select" class="btn btn-secondary" onchange="fetchLogs()" style="max-width:180px;">
+          <option value="web">Web Server (web.log)</option>
+          <option value="mysql">MySQL (mysql.log)</option>
+          <option value="nginx">Nginx (nginx-error.log)</option>
+          <option value="php-cgi">PHP-CGI (php-cgi.log)</option>
+        </select>
+      </div>
+      <div class="log-box" id="log-content">Loading log output...</div>
+    </section>
+
+    <!-- Doctor Tab -->
+    <section id="tab-doctor" class="tab-content">
+      <h2>Environment Diagnostics</h2>
+      <div id="doctor-list" style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="health-check ok"><div><strong>Data Directory Writable</strong><br><small style="color:var(--text-muted)">%APPDATA%\phpvm exists and is writable</small></div><span class="status-pill running">OK</span></div>
+        <div class="health-check ok"><div><strong>Visual C++ Redistributable 2022</strong><br><small style="color:var(--text-muted)">Required runtime DLLs detected</small></div><span class="status-pill running">OK</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+      if (tabId === 'logs') fetchLogs();
+      if (tabId === 'doctor') fetchDoctor();
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        if (data.project) {
+          document.getElementById('current-project-name').innerText = data.project.name || 'Local Project';
+          document.getElementById('current-php').innerText = 'PHP ' + (data.project.php || '8.3');
+          document.getElementById('current-web').innerText = data.project.web_url || 'Stopped';
+          document.getElementById('current-db').innerText = data.project.db_url || 'Stopped';
+
+          const isRunning = data.project.running;
+          const statusPill = document.getElementById('current-project-status');
+          statusPill.className = 'status-pill ' + (isRunning ? 'running' : 'stopped');
+          statusPill.innerHTML = `<span class="status-dot"></span>${isRunning ? 'Running' : 'Stopped'}`;
+        }
+      } catch (err) {
+        console.error('Failed to fetch status:', err);
+      }
+    }
+
+    async function startServices() {
+      await fetch('/api/up', { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function stopServices() {
+      await fetch('/api/down', { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function fetchLogs() {
+      const service = document.getElementById('log-service-select').value;
+      try {
+        const res = await fetch('/api/logs?service=' + service);
+        const text = await res.text();
+        const box = document.getElementById('log-content');
+        box.innerText = text || 'No log output available.';
+        box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        document.getElementById('log-content').innerText = 'Error fetching logs.';
+      }
+    }
+
+    async function fetchDoctor() {
+      try {
+        const res = await fetch('/api/doctor');
+        const data = await res.json();
+        const container = document.getElementById('doctor-list');
+        if (data.checks) {
+          container.innerHTML = data.checks.map(c => `
+            <div class="health-check ${c.status}">
+              <div><strong>${c.title}</strong><br><small style="color:var(--text-muted)">${c.detail}</small></div>
+              <span class="status-pill ${c.status === 'ok' ? 'running' : 'stopped'}">${c.status.toUpperCase()}</span>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.error('Failed to fetch doctor checks:', err);
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 3000);
+  </script>
+</body>
+</html>

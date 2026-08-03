@@ -62,6 +62,7 @@ The correct PHP version, enabled extensions, Nginx web server, and MySQL databas
 | `phpvm snapshot <name>` | Backup project runtime state to a `.tar.gz` archive |
 | `phpvm restore <name>` | Restore project runtime state from a backup archive |
 | `phpvm doctor` | Diagnose environment health, VC++ redistributables, & PATH conflicts |
+| `phpvm gui` | Launch the desktop Web Dashboard and System Tray companion |
 | `phpvm update` | Self-update `phpvm` binary and download fresh upstream registry metadata |
 
 ---
