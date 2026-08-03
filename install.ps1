@@ -17,7 +17,7 @@ if (-not (Test-Path $InstallDir)) {
 # Resolve latest release download URL
 try {
     $ReleaseUrl = "https://api.github.com/repos/$Repo/releases/latest"
-    $ReleaseInfo = Invoke-RestMethod -Uri $ReleaseUrl -Headers @{ "User-Agent" = "phpvm-installer" }
+    $ReleaseInfo = Invoke-RestMethod -Uri $ReleaseUrl -Headers @{ "User-Agent" = "phpvm-installer" } -ErrorAction SilentlyContinue
     $Asset = $ReleaseInfo.assets | Where-Object { $_.name -like "*windows*.exe" -or $_.name -eq "phpvm.exe" } | Select-Object -First 1
 
     if ($Asset) {
