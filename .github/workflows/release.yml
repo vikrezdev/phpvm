@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-and-release:
     name: Build & Publish Release
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Checkout Repository
@@ -29,11 +29,12 @@ jobs:
         run: go test -v ./...
 
       - name: Build Windows Executables
+        shell: pwsh
         run: |
-          mkdir -p dist
-          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/phpvm-windows-amd64.exe .
-          GOOS=windows GOARCH=arm64 go build -ldflags="-s -w" -o dist/phpvm-windows-arm64.exe .
-          cp dist/phpvm-windows-amd64.exe dist/phpvm.exe
+          New-Item -ItemType Directory -Path dist -Force
+          $env:GOOS="windows"; $env:GOARCH="amd64"; go build -ldflags="-s -w" -o dist/phpvm-windows-amd64.exe .
+          $env:GOOS="windows"; $env:GOARCH="arm64"; go build -ldflags="-s -w" -o dist/phpvm-windows-arm64.exe .
+          Copy-Item dist/phpvm-windows-amd64.exe dist/phpvm.exe
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
