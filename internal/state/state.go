@@ -84,7 +84,11 @@ func (s *ProjectState) MarkActivePHP(version string) {
 }
 
 func (s *ProjectState) AllocatePort(service string, preferred int) (int, error) {
-	if existing, ok := s.AllocatedPorts[service]; ok {
+	if preferred > 0 && isPortFree(preferred) {
+		s.AllocatedPorts[service] = preferred
+		return preferred, nil
+	}
+	if existing, ok := s.AllocatedPorts[service]; ok && isPortFree(existing) {
 		return existing, nil
 	}
 	reserved := map[int]bool{}
@@ -105,7 +109,7 @@ func findFreePort(preferred int, reserved map[int]bool) (int, error) {
 			return preferred, nil
 		}
 	}
-	for port := 8080; port < 9000; port++ {
+	for port := 8000; port < 9000; port++ {
 		if reserved[port] {
 			continue
 		}
@@ -113,7 +117,7 @@ func findFreePort(preferred int, reserved map[int]bool) (int, error) {
 			return port, nil
 		}
 	}
-	return 0, fmt.Errorf("no free ports available in range 8080-8999")
+	return 0, fmt.Errorf("no free ports available in range 8000-8999")
 }
 
 func isPortFree(port int) bool {

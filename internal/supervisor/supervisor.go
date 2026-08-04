@@ -437,8 +437,8 @@ func (s *Supervisor) startNginx() (ServiceStatus, error) {
 		return status, fmt.Errorf("Nginx %s is not installed\nRun: phpvm install nginx@1.30", defaultNginxVersion)
 	}
 
-	preferredPort := 0
-	if s.Manifest.Server != nil {
+	preferredPort := 8000
+	if s.Manifest.Server != nil && s.Manifest.Server.Port > 0 {
 		preferredPort = s.Manifest.Server.Port
 	}
 	port, err := s.State.AllocatePort("web", preferredPort)
