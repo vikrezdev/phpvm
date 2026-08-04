@@ -16,6 +16,9 @@ var coreExtensions = []string{
 	"mbstring",
 	"openssl",
 	"pdo_mysql",
+	"zip",
+	"fileinfo",
+	"gd",
 }
 
 func Generate(projectRoot string, m *manifest.Manifest, rt *resolver.ResolvedRuntime) (string, error) {
