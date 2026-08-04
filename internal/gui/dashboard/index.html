@@ -171,30 +171,64 @@
       font-family: var(--font-mono);
     }
 
-    .snippet-box {
+    .cmd-bar {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .cmd-dropdown {
+      flex: 1;
       background: #090d16;
       border: 1px solid var(--border);
+      color: var(--primary-neon);
+      padding: 0.65rem 1rem;
       border-radius: 8px;
-      padding: 0.75rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .cmd-dropdown:focus { border-color: var(--primary); }
+
+    .snippet-box {
+      background: #05070a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1.1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: var(--font-mono);
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
     }
     .snippet-code { color: var(--primary-neon); }
-    .copy-btn {
-      background: var(--border);
-      border: none;
+
+    .cmd-desc-box {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-size: 0.84rem;
       color: var(--text-sub);
-      padding: 0.3rem 0.6rem;
-      border-radius: 5px;
+    }
+
+    .copy-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
       cursor: pointer;
-      font-size: 0.75rem;
+      font-size: 0.82rem;
       font-family: var(--font-mono);
+      font-weight: 600;
+      white-space: nowrap;
       transition: all 0.2s ease;
     }
-    .copy-btn:hover { color: var(--text); background: #334155; }
+    .copy-btn:hover { color: var(--primary-neon); background: #334155; border-color: var(--primary); }
 
     .tag-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
     .tag {
@@ -358,7 +392,7 @@
   <header>
     <div class="brand">
       <span class="brand-logo">phpvm</span>
-      <span class="brand-badge">DESKTOP GUI v1.1.9</span>
+      <span class="brand-badge">DESKTOP GUI v1.2.1</span>
     </div>
     <nav class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('projects', event)">Projects</button>
@@ -387,28 +421,8 @@
 
     <!-- Projects Tab -->
     <section id="tab-projects" class="tab-section active">
-      <!-- Quick Snippet Box -->
-      <div class="surface-box">
-        <div class="section-header">
-          <span class="section-title">CLI QUICK ACTIONS</span>
-          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
-        </div>
-        <div class="snippet-box">
-          <span class="snippet-code">> phpvm run php artisan migrate</span>
-          <button class="copy-btn" onclick="copySnippet('phpvm run php artisan migrate', this)">Copy Command</button>
-        </div>
-        <div class="tag-group">
-          <span class="tag">[php: 8.3]</span>
-          <span class="tag">[nginx: 1.30]</span>
-          <span class="tag">[mysql: 8.4]</span>
-          <span class="tag">[fastcgi: active]</span>
-          <span class="tag">[runtime.yml]</span>
-          <span class="tag">[+ doctor]</span>
-        </div>
-      </div>
-
-      <!-- Active Projects Grid -->
-      <div class="section-header" style="margin-top:0.5rem;">
+      <!-- Active Projects Grid (Managed Services Top) -->
+      <div class="section-header">
         <span class="section-title">MANAGED SERVICES & RUNTIMES</span>
       </div>
 
@@ -438,6 +452,46 @@
             <button class="btn btn-cyan" id="btn-start" onclick="startServices()">⚡ Start Services</button>
             <button class="btn btn-rose" id="btn-stop" onclick="stopServices()">⛔ Stop Services</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions Dropdown Card (Under Managed Services) -->
+      <div class="surface-box" style="margin-top:0.5rem;">
+        <div class="section-header">
+          <span class="section-title">CLI QUICK ACTIONS</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
+        </div>
+
+        <div class="cmd-bar">
+          <select id="cmd-dropdown" class="cmd-dropdown" onchange="updateSelectedCmd()">
+            <option value="phpvm run php artisan migrate" data-desc="Execute pending database schema migrations using active PHP 8.3 runtime">phpvm run php artisan migrate</option>
+            <option value="phpvm run php artisan migrate:fresh --seed" data-desc="Drop all database tables, re-run all migrations and populate initial seed data">phpvm run php artisan migrate:fresh --seed</option>
+            <option value="phpvm run php artisan db:seed" data-desc="Run application database seeders to populate initial test or production data">phpvm run php artisan db:seed</option>
+            <option value="phpvm run php artisan serve" data-desc="Launch Laravel built-in development HTTP server on active project port">phpvm run php artisan serve</option>
+            <option value="phpvm shell" data-desc="Spawn an activated subshell with project PHP, Nginx, MySQL & Composer injected into PATH">phpvm shell</option>
+            <option value="phpvm run composer install" data-desc="Install project PHP dependencies using isolated Composer package manager">phpvm run composer install</option>
+            <option value="phpvm up --shell=false" data-desc="Start Nginx web server and MySQL database processes in background">phpvm up --shell=false</option>
+            <option value="phpvm down" data-desc="Gracefully stop all running Nginx, PHP-CGI and MySQL project processes">phpvm down</option>
+            <option value="phpvm doctor" data-desc="Run diagnostic environment health checks on permissions, paths and libraries">phpvm doctor</option>
+          </select>
+          <button class="copy-btn" onclick="copySelectedCmd(this)">Copy Command</button>
+        </div>
+
+        <div class="snippet-box">
+          <span class="snippet-code" id="snippet-display">> phpvm run php artisan migrate</span>
+        </div>
+
+        <div class="cmd-desc-box" id="cmd-desc-display">
+          ⚡ <strong>Description:</strong> Execute pending database schema migrations using active PHP 8.3 runtime
+        </div>
+
+        <div class="tag-group">
+          <span class="tag">[php: 8.3]</span>
+          <span class="tag">[nginx: 1.30]</span>
+          <span class="tag">[mysql: 8.4]</span>
+          <span class="tag">[fastcgi: active]</span>
+          <span class="tag">[runtime.yml]</span>
+          <span class="tag">[+ doctor]</span>
         </div>
       </div>
     </section>
@@ -530,8 +584,20 @@
       if (tabId === 'doctor') fetchDoctor();
     }
 
-    function copySnippet(text, btn) {
-      navigator.clipboard.writeText(text);
+    function updateSelectedCmd() {
+      const dropdown = document.getElementById('cmd-dropdown');
+      const selectedOpt = dropdown.options[dropdown.selectedIndex];
+      const cmd = selectedOpt.value;
+      const desc = selectedOpt.getAttribute('data-desc');
+
+      document.getElementById('snippet-display').innerText = '> ' + cmd;
+      document.getElementById('cmd-desc-display').innerHTML = '⚡ <strong>Description:</strong> ' + desc;
+    }
+
+    function copySelectedCmd(btn) {
+      const dropdown = document.getElementById('cmd-dropdown');
+      const cmd = dropdown.value;
+      navigator.clipboard.writeText(cmd);
       const orig = btn.innerText;
       btn.innerText = 'Copied!';
       setTimeout(() => btn.innerText = orig, 1500);
