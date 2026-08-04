@@ -42,7 +42,7 @@ func Generate(projectRoot string, m *manifest.Manifest, rt *resolver.ResolvedRun
 		"; Core extensions",
 	}
 	for _, ext := range coreExtensions {
-		lines = append(lines, "extension="+ext)
+		lines = append(lines, "extension="+formatExtName(ext, rt.PHPExtDir))
 	}
 
 	if len(m.Extensions) > 0 {
@@ -50,7 +50,7 @@ func Generate(projectRoot string, m *manifest.Manifest, rt *resolver.ResolvedRun
 		for _, ext := range m.Extensions {
 			ext = strings.TrimSpace(ext)
 			if ext != "" && !contains(coreExtensions, ext) {
-				lines = append(lines, "extension="+ext)
+				lines = append(lines, "extension="+formatExtName(ext, rt.PHPExtDir))
 			}
 		}
 	}
@@ -78,4 +78,20 @@ func contains(values []string, needle string) bool {
 		}
 	}
 	return false
+}
+
+func formatExtName(ext string, extDir string) string {
+	ext = strings.TrimSpace(ext)
+	if strings.HasSuffix(ext, ".dll") || strings.HasSuffix(ext, ".so") {
+		return ext
+	}
+	if extDir != "" {
+		if _, err := os.Stat(filepath.Join(extDir, "php_"+ext+".dll")); err == nil {
+			return "php_" + ext + ".dll"
+		}
+		if _, err := os.Stat(filepath.Join(extDir, ext+".dll")); err == nil {
+			return ext + ".dll"
+		}
+	}
+	return ext
 }
