@@ -4,47 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>phpvm — Desktop Control Plane</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%2305070a'/><path d='M16 22l14 10-14 10' stroke='%2300f0ff' stroke-width='5' stroke-linecap='square' stroke-linejoin='miter' fill='none'/><line x1='36' y1='42' x2='48' y2='42' stroke='%2300f0ff' stroke-width='5' stroke-linecap='square'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #07090e;
-      --surface: #0e131f;
-      --surface-card: #121826;
-      --border: #1e293b;
-      --border-glow: rgba(56, 189, 248, 0.25);
+      --bg: #04060a;
+      --surface: #070a0f;
+      --surface-card: #0a0e14;
+      --border: #141f2c;
+      --border-bright: #1c2e40;
       --primary: #38bdf8;
       --primary-neon: #00f0ff;
-      --primary-glow: rgba(56, 189, 248, 0.15);
+      --primary-glow: rgba(0, 240, 255, 0.12);
       --success: #10b981;
-      --success-glow: rgba(16, 185, 129, 0.15);
+      --success-glow: rgba(16, 185, 129, 0.12);
       --warning: #f59e0b;
       --danger: #f43f5e;
-      --danger-glow: rgba(244, 63, 94, 0.15);
+      --danger-glow: rgba(244, 63, 94, 0.12);
       --text: #f8fafc;
       --text-muted: #64748b;
-      --text-sub: #94a3b8;
-      --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+      --text-sub: #8fa0b5;
       --font-mono: 'JetBrains Mono', monospace;
+      --font-main: 'Inter', system-ui, sans-serif;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0 !important; }
+
     body {
       background-color: var(--bg);
       background-image: 
-        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 60%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-      background-size: 100% 100%, 32px 32px, 32px 32px;
+        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.05) 0%, transparent 70%),
+        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
       color: var(--text);
-      font-family: var(--font-main);
+      font-family: var(--font-mono);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
+
     header {
-      background: rgba(14, 19, 31, 0.85);
-      backdrop-filter: blur(16px);
+      background: rgba(7, 10, 15, 0.95);
       border-bottom: 1px solid var(--border);
       padding: 0.85rem 2rem;
       display: flex;
@@ -54,65 +57,71 @@
       top: 0;
       z-index: 100;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 0.85rem;
       font-weight: 700;
-      font-size: 1.3rem;
-      letter-spacing: -0.03em;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
     }
     .brand-logo {
       color: var(--primary-neon);
-      text-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
     }
     .brand-badge {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(0, 240, 255, 0.25));
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: var(--primary);
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      color: var(--primary-neon);
       padding: 0.2rem 0.55rem;
-      border-radius: 6px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      font-family: var(--font-mono);
+      letter-spacing: 0.08em;
     }
+
     .nav-tabs { display: flex; gap: 0.35rem; }
     .nav-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-sub);
-      padding: 0.45rem 0.9rem;
-      border-radius: 6px;
+      padding: 0.45rem 0.85rem;
       cursor: pointer;
-      font-weight: 500;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
+      font-weight: 600;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: all 0.15s ease;
     }
     .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
     .nav-btn.active {
       color: var(--primary-neon);
-      background: var(--primary-glow);
-      border-color: rgba(56, 189, 248, 0.3);
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      box-shadow: inset 0 1px 0 var(--primary-neon);
     }
+
     .github-btn {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      color: var(--primary-neon);
       padding: 0.45rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       text-decoration: none;
-      transition: all 0.2s ease;
+      transition: all 0.15s ease;
     }
     .github-btn:hover {
-      background: #334155;
-      border-color: var(--primary);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+      background: rgba(0, 240, 255, 0.08);
+      border-color: var(--primary-neon);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
     }
     .star-icon { color: #f59e0b; }
 
@@ -130,45 +139,41 @@
     .banner {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.25rem;
+      padding: 0.85rem 1.1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
-    .banner.warning { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08); color: var(--warning); }
+    .banner.warning { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.06); color: var(--warning); }
     .banner.danger { border-color: rgba(244, 63, 94, 0.4); background: var(--danger-glow); color: var(--danger); }
 
     .tab-section { display: none; flex-direction: column; gap: 1.5rem; }
     .tab-section.active { display: flex; }
 
-    /* Surface Cards & Terminal Snippet */
-    .surface-box {
-      background: var(--surface-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      position: relative;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-    }
-
     .section-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.2rem;
     }
     .section-title {
-      font-size: 1rem;
+      font-size: 0.85rem;
       font-weight: 600;
       color: var(--text-sub);
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-family: var(--font-mono);
+      letter-spacing: 0.1em;
+    }
+
+    /* CLI Rectangular Surface Cards */
+    .surface-box {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
     }
 
     .cmd-bar {
@@ -179,70 +184,66 @@
 
     .cmd-dropdown {
       flex: 1;
-      background: #090d16;
-      border: 1px solid var(--border);
+      background: var(--bg);
+      border: 1px solid var(--border-bright);
       color: var(--primary-neon);
-      padding: 0.65rem 1rem;
-      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
       font-family: var(--font-mono);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       outline: none;
       cursor: pointer;
-      transition: border-color 0.2s ease;
+      transition: border-color 0.15s ease;
     }
-    .cmd-dropdown:focus { border-color: var(--primary); }
+    .cmd-dropdown:focus { border-color: var(--primary-neon); }
 
     .snippet-box {
-      background: #05070a;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.85rem 1.1rem;
+      padding: 0.75rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: var(--font-mono);
-      font-size: 0.9rem;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+      font-size: 0.88rem;
     }
     .snippet-code { color: var(--primary-neon); }
 
     .cmd-desc-box {
-      background: rgba(56, 189, 248, 0.06);
-      border: 1px solid rgba(56, 189, 248, 0.15);
-      border-radius: 8px;
-      padding: 0.65rem 1rem;
-      font-size: 0.84rem;
+      background: rgba(0, 240, 255, 0.04);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      padding: 0.6rem 0.85rem;
+      font-size: 0.8rem;
       color: var(--text-sub);
     }
 
     .copy-btn {
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
       color: var(--text);
       padding: 0.65rem 1rem;
-      border-radius: 8px;
       cursor: pointer;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-family: var(--font-mono);
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       white-space: nowrap;
-      transition: all 0.2s ease;
+      transition: all 0.15s ease;
     }
-    .copy-btn:hover { color: var(--primary-neon); background: #334155; border-color: var(--primary); }
+    .copy-btn:hover { color: var(--primary-neon); background: rgba(0, 240, 255, 0.08); border-color: var(--primary-neon); }
 
-    .tag-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
+    .tag-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.2rem; }
     .tag {
-      background: #090d16;
+      background: var(--bg);
       border: 1px solid var(--border);
-      color: var(--primary);
-      padding: 0.25rem 0.6rem;
-      border-radius: 6px;
+      color: var(--primary-neon);
+      padding: 0.25rem 0.55rem;
       font-family: var(--font-mono);
       font-size: 0.78rem;
       font-weight: 500;
     }
 
-    /* Railway/Aeroplane Style Cards */
+    /* Managed Services Cards (Sharp Rectangular) */
     .project-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -252,14 +253,13 @@
     .card {
       background: var(--surface-card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
+      padding: 1.35rem;
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
-      transition: border-color 0.2s ease;
+      gap: 1.1rem;
+      transition: border-color 0.15s ease;
     }
-    .card:hover { border-color: rgba(56, 189, 248, 0.4); }
+    .card:hover { border-color: var(--border-bright); }
 
     .card-top {
       display: flex;
@@ -267,124 +267,130 @@
       align-items: center;
     }
     .project-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      padding: 0.25rem 0.65rem;
-      border-radius: 20px;
-      font-size: 0.75rem;
+      padding: 0.2rem 0.55rem;
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
       font-weight: 600;
       font-family: var(--font-mono);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
-    .badge.running { background: var(--success-glow); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge.stopped { background: rgba(100, 116, 139, 0.15); color: var(--text-muted); border: 1px solid var(--border); }
-    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+    .badge.running { background: var(--success-glow); color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+    .badge.stopped { background: var(--surface); color: var(--text-muted); border-color: var(--border); }
+    .badge-dot { width: 6px; height: 6px; background: currentColor; box-shadow: 0 0 6px currentColor; }
 
-    .service-rows { display: flex; flex-direction: column; gap: 0.75rem; }
+    .service-rows { display: flex; flex-direction: column; gap: 0.65rem; }
     .service-row {
-      background: #090d16;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
+      padding: 0.65rem 0.85rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
     .service-label { color: var(--text-sub); display: flex; align-items: center; gap: 0.5rem; }
     .service-val { font-family: var(--font-mono); font-weight: 500; }
     .service-tag {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.1);
-      color: var(--primary);
-      border: 1px solid rgba(56, 189, 248, 0.2);
+      font-size: 0.68rem;
+      padding: 0.1rem 0.4rem;
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--primary-neon);
+      border: 1px solid rgba(0, 240, 255, 0.2);
     }
 
-    .btn-row { display: flex; gap: 0.75rem; margin-top: 0.5rem; }
+    /* CLI Rectangular Outline Buttons */
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 0.4rem; }
     .btn {
       flex: 1;
-      padding: 0.65rem 1rem;
-      border-radius: 8px;
-      border: none;
+      padding: 0.7rem 1rem;
+      border: 1px solid var(--border);
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      transition: all 0.2s ease;
-      font-family: var(--font-main);
+      transition: all 0.15s ease;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
     }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .btn-cyan {
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      color: #07090e;
-      font-weight: 700;
-      box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+      background: rgba(0, 240, 255, 0.05);
+      color: var(--primary-neon);
+      border: 1px solid rgba(0, 240, 255, 0.35);
     }
     .btn-cyan:hover:not(:disabled) {
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
-      filter: brightness(1.1);
+      background: rgba(0, 240, 255, 0.12);
+      border-color: var(--primary-neon);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
     }
     .btn-rose {
-      background: var(--danger-glow);
-      color: var(--danger);
-      border: 1px solid rgba(244, 63, 94, 0.3);
+      background: rgba(244, 63, 94, 0.05);
+      color: #f43f5e;
+      border: 1px solid rgba(244, 63, 94, 0.35);
     }
-    .btn-rose:hover:not(:disabled) { background: rgba(244, 63, 94, 0.3); }
+    .btn-rose:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: #f43f5e;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.25);
+    }
     .btn-dark {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-bright);
     }
-    .btn-dark:hover:not(:disabled) { background: #1e293b; border-color: var(--text-sub); }
+    .btn-dark:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--text-sub);
+    }
 
     /* Terminal Console */
     .console-box {
-      background: #05070a;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
+      padding: 1rem;
       font-family: var(--font-mono);
-      font-size: 0.85rem;
-      color: #38bdf8;
+      font-size: 0.82rem;
+      color: var(--primary-neon);
       height: 420px;
       overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-all;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
     }
 
     .health-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1rem 1.25rem;
+      padding: 0.85rem 1.1rem;
       background: var(--surface-card);
       border: 1px solid var(--border);
-      border-radius: 10px;
     }
 
     footer {
       border-top: 1px solid var(--border);
-      padding: 1.5rem 2rem;
+      padding: 1.25rem 2rem;
       text-align: center;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
       margin-top: auto;
+      font-family: var(--font-mono);
     }
-    footer a { color: var(--primary); text-decoration: none; }
+    footer a { color: var(--primary-neon); text-decoration: none; }
   </style>
 </head>
 <body>
@@ -392,7 +398,7 @@
   <header>
     <div class="brand">
       <span class="brand-logo">phpvm</span>
-      <span class="brand-badge">DESKTOP GUI v1.2.1</span>
+      <span class="brand-badge">DESKTOP CONTROL PLANE v1.2.2</span>
     </div>
     <nav class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('projects', event)">Projects</button>
@@ -410,13 +416,13 @@
     <!-- Notification Banner -->
     <div id="notice-banner" class="banner warning" style="display:none;">
       <span id="notice-message">No runtime.yml found in active working directory.</span>
-      <button class="btn btn-cyan" onclick="initProject()" style="flex:none; padding:0.4rem 0.8rem; font-size:0.8rem;">Initialize runtime.yml</button>
+      <button class="btn btn-cyan" onclick="initProject()" style="flex:none; padding:0.4rem 0.8rem; font-size:0.75rem;">Initialize runtime.yml</button>
     </div>
 
     <!-- Error Banner -->
     <div id="error-banner" class="banner danger" style="display:none;">
       <span id="error-message"></span>
-      <button class="btn btn-dark" onclick="hideError()" style="flex:none; padding:0.4rem 0.8rem; font-size:0.8rem;">Dismiss</button>
+      <button class="btn btn-dark" onclick="hideError()" style="flex:none; padding:0.4rem 0.8rem; font-size:0.75rem;">Dismiss</button>
     </div>
 
     <!-- Projects Tab -->
@@ -449,17 +455,17 @@
           </div>
 
           <div class="btn-row">
-            <button class="btn btn-cyan" id="btn-start" onclick="startServices()">⚡ Start Services</button>
-            <button class="btn btn-rose" id="btn-stop" onclick="stopServices()">⛔ Stop Services</button>
+            <button class="btn btn-cyan" id="btn-start" onclick="startServices()">START SERVICES ↑</button>
+            <button class="btn btn-rose" id="btn-stop" onclick="stopServices()">STOP SERVICES ↓</button>
           </div>
         </div>
       </div>
 
       <!-- Quick Actions Dropdown Card (Under Managed Services) -->
-      <div class="surface-box" style="margin-top:0.5rem;">
+      <div class="surface-box" style="margin-top:0.4rem;">
         <div class="section-header">
           <span class="section-title">CLI QUICK ACTIONS</span>
-          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
+          <span style="font-size:0.72rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
         </div>
 
         <div class="cmd-bar">
@@ -486,6 +492,7 @@
         </div>
 
         <div class="tag-group">
+          <span class="tag">[apps]</span>
           <span class="tag">[php: 8.3]</span>
           <span class="tag">[nginx: 1.30]</span>
           <span class="tag">[mysql: 8.4]</span>
@@ -541,7 +548,7 @@
     <section id="tab-logs" class="tab-section">
       <div class="section-header">
         <span class="section-title">LIVE SERVICE STREAM LOGS</span>
-        <select id="log-service-select" class="btn btn-dark" onchange="fetchLogs()" style="max-width:200px; padding:0.4rem 0.8rem;">
+        <select id="log-service-select" class="btn btn-dark" onchange="fetchLogs()" style="max-width:220px; padding:0.4rem 0.8rem;">
           <option value="web">Web Server (web.log)</option>
           <option value="mysql">MySQL (mysql.log)</option>
           <option value="nginx">Nginx (nginx-error.log)</option>
@@ -646,7 +653,7 @@
           if (data.project.db_url) {
             dbElem.innerHTML = `<span style="color:var(--success);">${data.project.db_url}</span>`;
           } else if (!data.project.db_configured) {
-            dbElem.innerHTML = '<span style="color:var(--text-muted);font-size:0.75rem;">Not configured</span>';
+            dbElem.innerHTML = '<span style="color:var(--text-muted);font-size:0.72rem;">Not configured</span>';
           } else {
             dbElem.innerHTML = '<span style="color:var(--text-muted);">Stopped</span>';
           }
@@ -681,7 +688,7 @@
       hideError();
       const startBtn = document.getElementById('btn-start');
       startBtn.disabled = true;
-      startBtn.innerText = 'Starting...';
+      startBtn.innerText = 'STARTING... ↑';
       try {
         const res = await fetch('/api/up', { method: 'POST' });
         const data = await res.json();
@@ -692,7 +699,7 @@
         showError('Network error while starting services.');
       } finally {
         startBtn.disabled = false;
-        startBtn.innerText = '⚡ Start Services';
+        startBtn.innerText = 'START SERVICES ↑';
         fetchStatus();
       }
     }
@@ -701,7 +708,7 @@
       hideError();
       const stopBtn = document.getElementById('btn-stop');
       stopBtn.disabled = true;
-      stopBtn.innerText = 'Stopping...';
+      stopBtn.innerText = 'STOPPING... ↓';
       try {
         const res = await fetch('/api/down', { method: 'POST' });
         const data = await res.json();
@@ -712,7 +719,7 @@
         showError('Network error while stopping services.');
       } finally {
         stopBtn.disabled = false;
-        stopBtn.innerText = '⛔ Stop Services';
+        stopBtn.innerText = 'STOP SERVICES ↓';
         fetchStatus();
       }
     }
