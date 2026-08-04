@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>phpvm — Desktop Control Plane</title>
+  <title>phpvm — Desktop Control Panel</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%2305070a'/><path d='M16 22l14 10-14 10' stroke='%2300f0ff' stroke-width='5' stroke-linecap='square' stroke-linejoin='miter' fill='none'/><line x1='36' y1='42' x2='48' y2='42' stroke='%2300f0ff' stroke-width='5' stroke-linecap='square'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -128,7 +128,7 @@
     main {
       flex: 1;
       padding: 2rem;
-      max-width: 1240px;
+      max-width: 1280px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -163,6 +163,19 @@
       color: var(--text-sub);
       text-transform: uppercase;
       letter-spacing: 0.1em;
+    }
+
+    /* Side-by-side Split Grid for Projects Tab */
+    .projects-split {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .split-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
     }
 
     /* CLI Rectangular Surface Cards */
@@ -245,8 +258,8 @@
 
     /* Managed Services Cards (Sharp Rectangular) */
     .project-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      display: flex;
+      flex-direction: column;
       gap: 1.5rem;
     }
 
@@ -391,6 +404,22 @@
       font-family: var(--font-mono);
     }
     footer a { color: var(--primary-neon); text-decoration: none; }
+
+    /* Mobile Responsive Rules */
+    @media (max-width: 992px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.85rem;
+      }
+      .nav-tabs { width: 100%; overflow-x: auto; padding-bottom: 0.25rem; }
+      .projects-split {
+        grid-template-columns: 1fr;
+      }
+      main { padding: 1.25rem; }
+      .cmd-bar { flex-direction: column; align-items: stretch; }
+      .copy-btn { width: 100%; text-align: center; }
+    }
   </style>
 </head>
 <body>
@@ -398,7 +427,7 @@
   <header>
     <div class="brand">
       <span class="brand-logo">phpvm</span>
-      <span class="brand-badge">DESKTOP CONTROL PLANE v1.2.2</span>
+      <span class="brand-badge">DESKTOP CONTROL PANEL v1.2.3</span>
     </div>
     <nav class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('projects', event)">Projects</button>
@@ -427,78 +456,84 @@
 
     <!-- Projects Tab -->
     <section id="tab-projects" class="tab-section active">
-      <!-- Active Projects Grid (Managed Services Top) -->
-      <div class="section-header">
-        <span class="section-title">MANAGED SERVICES & RUNTIMES</span>
-      </div>
-
-      <div id="projects-grid" class="project-grid">
-        <div class="card">
-          <div class="card-top">
-            <span class="project-title" id="current-project-name">Loading...</span>
-            <span class="badge stopped" id="current-project-status"><span class="badge-dot"></span>STOPPED</span>
+      <div class="projects-split">
+        <!-- Managed Services Card (Left Panel) -->
+        <div class="split-col">
+          <div class="section-header">
+            <span class="section-title">MANAGED SERVICES & RUNTIMES</span>
           </div>
 
-          <div class="service-rows">
-            <div class="service-row">
-              <span class="service-label">PHP Engine <span class="service-tag">NTS x64</span></span>
-              <span class="service-val" id="current-php">PHP 8.3</span>
-            </div>
-            <div class="service-row">
-              <span class="service-label">Web Server <span class="service-tag">NGINX</span></span>
-              <span class="service-val" id="current-web">-</span>
-            </div>
-            <div class="service-row">
-              <span class="service-label">Database <span class="service-tag">MYSQL 8</span></span>
-              <span class="service-val" id="current-db">-</span>
+          <div id="projects-grid" class="project-grid">
+            <div class="card">
+              <div class="card-top">
+                <span class="project-title" id="current-project-name">Loading...</span>
+                <span class="badge stopped" id="current-project-status"><span class="badge-dot"></span>STOPPED</span>
+              </div>
+
+              <div class="service-rows">
+                <div class="service-row">
+                  <span class="service-label">PHP Engine <span class="service-tag">NTS x64</span></span>
+                  <span class="service-val" id="current-php">PHP 8.3</span>
+                </div>
+                <div class="service-row">
+                  <span class="service-label">Web Server <span class="service-tag">NGINX</span></span>
+                  <span class="service-val" id="current-web">-</span>
+                </div>
+                <div class="service-row">
+                  <span class="service-label">Database <span class="service-tag">MYSQL 8</span></span>
+                  <span class="service-val" id="current-db">-</span>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-cyan" id="btn-start" onclick="startServices()">START SERVICES ↑</button>
+                <button class="btn btn-rose" id="btn-stop" onclick="stopServices()">STOP SERVICES ↓</button>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="btn-row">
-            <button class="btn btn-cyan" id="btn-start" onclick="startServices()">START SERVICES ↑</button>
-            <button class="btn btn-rose" id="btn-stop" onclick="stopServices()">STOP SERVICES ↓</button>
+        <!-- CLI Quick Actions Panel (Right Panel - Side by Side on Desktop) -->
+        <div class="split-col">
+          <div class="section-header">
+            <span class="section-title">CLI QUICK ACTIONS</span>
+            <span style="font-size:0.72rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
           </div>
-        </div>
-      </div>
 
-      <!-- Quick Actions Dropdown Card (Under Managed Services) -->
-      <div class="surface-box" style="margin-top:0.4rem;">
-        <div class="section-header">
-          <span class="section-title">CLI QUICK ACTIONS</span>
-          <span style="font-size:0.72rem; color:var(--text-muted);">AUTO-ENVIRONMENT INJECTOR ACTIVE</span>
-        </div>
+          <div class="surface-box">
+            <div class="cmd-bar">
+              <select id="cmd-dropdown" class="cmd-dropdown" onchange="updateSelectedCmd()">
+                <option value="phpvm run php artisan migrate" data-desc="Execute pending database schema migrations using active PHP 8.3 runtime">phpvm run php artisan migrate</option>
+                <option value="phpvm run php artisan migrate:fresh --seed" data-desc="Drop all database tables, re-run all migrations and populate initial seed data">phpvm run php artisan migrate:fresh --seed</option>
+                <option value="phpvm run php artisan db:seed" data-desc="Run application database seeders to populate initial test or production data">phpvm run php artisan db:seed</option>
+                <option value="phpvm run php artisan serve" data-desc="Launch Laravel built-in development HTTP server on active project port">phpvm run php artisan serve</option>
+                <option value="phpvm shell" data-desc="Spawn an activated subshell with project PHP, Nginx, MySQL & Composer injected into PATH">phpvm shell</option>
+                <option value="phpvm run composer install" data-desc="Install project PHP dependencies using isolated Composer package manager">phpvm run composer install</option>
+                <option value="phpvm up --shell=false" data-desc="Start Nginx web server and MySQL database processes in background">phpvm up --shell=false</option>
+                <option value="phpvm down" data-desc="Gracefully stop all running Nginx, PHP-CGI and MySQL project processes">phpvm down</option>
+                <option value="phpvm doctor" data-desc="Run diagnostic environment health checks on permissions, paths and libraries">phpvm doctor</option>
+              </select>
+              <button class="copy-btn" onclick="copySelectedCmd(this)">Copy Command</button>
+            </div>
 
-        <div class="cmd-bar">
-          <select id="cmd-dropdown" class="cmd-dropdown" onchange="updateSelectedCmd()">
-            <option value="phpvm run php artisan migrate" data-desc="Execute pending database schema migrations using active PHP 8.3 runtime">phpvm run php artisan migrate</option>
-            <option value="phpvm run php artisan migrate:fresh --seed" data-desc="Drop all database tables, re-run all migrations and populate initial seed data">phpvm run php artisan migrate:fresh --seed</option>
-            <option value="phpvm run php artisan db:seed" data-desc="Run application database seeders to populate initial test or production data">phpvm run php artisan db:seed</option>
-            <option value="phpvm run php artisan serve" data-desc="Launch Laravel built-in development HTTP server on active project port">phpvm run php artisan serve</option>
-            <option value="phpvm shell" data-desc="Spawn an activated subshell with project PHP, Nginx, MySQL & Composer injected into PATH">phpvm shell</option>
-            <option value="phpvm run composer install" data-desc="Install project PHP dependencies using isolated Composer package manager">phpvm run composer install</option>
-            <option value="phpvm up --shell=false" data-desc="Start Nginx web server and MySQL database processes in background">phpvm up --shell=false</option>
-            <option value="phpvm down" data-desc="Gracefully stop all running Nginx, PHP-CGI and MySQL project processes">phpvm down</option>
-            <option value="phpvm doctor" data-desc="Run diagnostic environment health checks on permissions, paths and libraries">phpvm doctor</option>
-          </select>
-          <button class="copy-btn" onclick="copySelectedCmd(this)">Copy Command</button>
-        </div>
+            <div class="snippet-box">
+              <span class="snippet-code" id="snippet-display">> phpvm run php artisan migrate</span>
+            </div>
 
-        <div class="snippet-box">
-          <span class="snippet-code" id="snippet-display">> phpvm run php artisan migrate</span>
-        </div>
+            <div class="cmd-desc-box" id="cmd-desc-display">
+              ⚡ <strong>Description:</strong> Execute pending database schema migrations using active PHP 8.3 runtime
+            </div>
 
-        <div class="cmd-desc-box" id="cmd-desc-display">
-          ⚡ <strong>Description:</strong> Execute pending database schema migrations using active PHP 8.3 runtime
-        </div>
-
-        <div class="tag-group">
-          <span class="tag">[apps]</span>
-          <span class="tag">[php: 8.3]</span>
-          <span class="tag">[nginx: 1.30]</span>
-          <span class="tag">[mysql: 8.4]</span>
-          <span class="tag">[fastcgi: active]</span>
-          <span class="tag">[runtime.yml]</span>
-          <span class="tag">[+ doctor]</span>
+            <div class="tag-group">
+              <span class="tag">[apps]</span>
+              <span class="tag">[php: 8.3]</span>
+              <span class="tag">[nginx: 1.30]</span>
+              <span class="tag">[mysql: 8.4]</span>
+              <span class="tag">[fastcgi: active]</span>
+              <span class="tag">[runtime.yml]</span>
+              <span class="tag">[+ doctor]</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -508,7 +543,7 @@
       <div class="section-header">
         <span class="section-title">INSTALLED RUNTIME PACKS</span>
       </div>
-      <div class="project-grid">
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:1.5rem;">
         <div class="card">
           <div class="card-top">
             <span class="project-title">PHP 8.3.31</span>
