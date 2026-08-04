@@ -158,7 +158,11 @@ func (s *Supervisor) startMySQL() (ServiceStatus, error) {
 		return status, fmt.Errorf("MySQL %s is not installed\nRun: phpvm install mysql@%s", s.Manifest.Database.Version, s.Manifest.Database.Version)
 	}
 
-	port, err := s.State.AllocatePort("mysql", 0)
+	preferredPort := 3306
+	if s.Manifest.Database != nil && s.Manifest.Database.Port > 0 {
+		preferredPort = s.Manifest.Database.Port
+	}
+	port, err := s.State.AllocatePort("mysql", preferredPort)
 	if err != nil {
 		return status, err
 	}

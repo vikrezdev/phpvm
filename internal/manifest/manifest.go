@@ -32,6 +32,7 @@ type RuntimeSection struct {
 type DBSection struct {
 	Engine  string `yaml:"engine"`
 	Version string `yaml:"version"`
+	Port    int    `yaml:"port,omitempty"`
 }
 
 type ServerSection struct {
