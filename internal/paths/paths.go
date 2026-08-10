@@ -3,6 +3,7 @@ package paths
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Root returns the phpvm data directory.
@@ -101,4 +102,30 @@ func ProjectMySQLDir(projectRoot string) string {
 
 func ProjectMySQLDataDir(projectRoot string) string {
 	return filepath.Join(ProjectMySQLDir(projectRoot), "data")
+}
+
+// EnsureGitignore guarantees that .phpvm/ is included in the project's .gitignore file.
+func EnsureGitignore(projectRoot string) error {
+	gitignorePath := filepath.Join(projectRoot, ".gitignore")
+	content, err := os.ReadFile(gitignorePath)
+	if err == nil {
+		lines := strings.Split(string(content), "\n")
+		for _, line := range lines {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == ".phpvm" || trimmed == ".phpvm/" {
+				return nil
+			}
+		}
+		f, err := os.OpenFile(gitignorePath, os.O_APPEND|os.O_WRONLY, 0644)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = f.WriteString("\n# phpvm runtime state & database data\n.phpvm/\n")
+		return err
+	}
+	if os.IsNotExist(err) {
+		return os.WriteFile(gitignorePath, []byte("# phpvm runtime state & database data\n.phpvm/\n"), 0644)
+	}
+	return err
 }

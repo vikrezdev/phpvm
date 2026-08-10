@@ -41,6 +41,7 @@ type Supervisor struct {
 func New(m *manifest.Manifest, rt *resolver.ResolvedRuntime, ps *state.ProjectState) *Supervisor {
 	logDir := paths.ProjectLogDir(m.ProjectRoot)
 	_ = os.MkdirAll(logDir, 0755)
+	_ = paths.EnsureGitignore(m.ProjectRoot)
 	return &Supervisor{
 		Manifest: m,
 		Runtime:  rt,

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Vikrez22/phpvm/internal/paths"
 	"github.com/spf13/cobra"
 )
 
@@ -54,6 +55,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 	if err := os.WriteFile(manifestPath, []byte(content), 0644); err != nil {
 		return fmt.Errorf("cannot write runtime.yml: %w", err)
 	}
+	_ = paths.EnsureGitignore(cwd)
 
 	fmt.Println("Created runtime.yml")
 	fmt.Println("Next: run 'phpvm install' then 'phpvm up'")
