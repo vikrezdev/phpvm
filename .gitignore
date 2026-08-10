@@ -2,5 +2,8 @@ phpvm.exe
 phpvm
 dist/
 *.log
-.phpvm/state.json
+.phpvm/
+runtime.yml
+phpvm.lock
+phpvm*.log
 
