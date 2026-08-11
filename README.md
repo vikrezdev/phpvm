@@ -1,6 +1,6 @@
 # phpvm — PHP Version Manager for Windows
 
-[![GitHub Release](https://img.shields.io/github/v/release/Vikrez22/phpvm?color=00f0ff&style=flat-square)](https://github.com/Vikrez22/phpvm/releases)
+[![Version](https://img.shields.io/badge/version-v1.3.0-00f0ff?style=flat-square)](https://github.com/Vikrez22/phpvm/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Go Version](https://img.shields.io/badge/Go-1.25+-007d9c.svg?style=flat-square)](https://go.dev)
 [![Platform](https://img.shields.io/badge/Platform-Windows--x64-00a4ef.svg?style=flat-square)](https://github.com/Vikrez22/phpvm)
@@ -11,19 +11,19 @@
 
 ---
 
-## ⚡ Highlights & Features
+## Highlights & Features
 
-- 🔒 **Zero System Mutation**: Keeps your global Windows PATH clean. Environment variables are scoped per terminal session or per background process.
-- 🐘 **Multi-Version PHP Engine**: Seamlessly install and switch between PHP `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, and `8.4` (NTS x64 builds).
-- 🧩 **Auto Extension DLL Resolver**: Automatically detects, formats, and appends extension DLLs (`php_zip.dll`, `php_pdo_mysql.dll`, `php_curl.dll`, etc.) on Windows.
-- 🌐 **Nginx FastCGI Orchestration**: Automatically configures and supervises per-project Nginx web servers and continuous `php-cgi.exe` FastCGI workers.
-- 🗄️ **Integrated MySQL 8 Database**: Provisions portable, isolated MySQL 8 instances per project with automatic port allocation (`3306`, `8083`, etc.).
-- 💻 **Desktop Control Panel**: Includes a built-in dark CLI-vibe web dashboard (`http://127.0.0.1:23400`) to manage projects, run Laravel Artisan commands, inspect live logs, and view health diagnostics.
-- 📄 **Declarative `runtime.yml`**: Version-control your project's exact PHP, web server, and database requirements so team members get identical local environments.
+- **Zero System Mutation**: Keeps your global Windows PATH clean. Environment variables are scoped per terminal session or per background process.
+- **Multi-Version PHP Engine**: Seamlessly install and switch between PHP `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, and `8.4` (NTS x64 builds).
+- **Auto Extension DLL Resolver**: Automatically detects, formats, and appends extension DLLs (`php_zip.dll`, `php_pdo_mysql.dll`, `php_curl.dll`, etc.) on Windows.
+- **Nginx FastCGI Orchestration**: Automatically configures and supervises per-project Nginx web servers and continuous `php-cgi.exe` FastCGI workers.
+- **Integrated MySQL 8 Database**: Provisions portable, isolated MySQL 8 instances per project with automatic port allocation (`3306`, `8083`, etc.).
+- **Desktop Control Panel**: Includes a built-in dark CLI-vibe web dashboard (`http://127.0.0.1:23400`) to manage projects, run Laravel Artisan commands, inspect live logs, and view health diagnostics.
+- **Declarative `runtime.yml`**: Version-control your project's exact PHP, web server, and database requirements so team members get identical local environments.
 
 ---
 
-## 🚀 Quick Start (30 Seconds)
+## Quick Start (30 Seconds)
 
 ### 1. One-Line Installation (PowerShell)
 
@@ -38,7 +38,7 @@ irm https://raw.githubusercontent.com/Vikrez22/phpvm/main/install.ps1 | iex
 Navigate to your PHP or Laravel project root:
 
 ```powershell
-cd C:\xampp\htdocs\my-laravel-app
+cd C:\projects\my-laravel-app
 phpvm init
 ```
 
@@ -63,7 +63,7 @@ Open `http://127.0.0.1:23400` to manage active services, view live log streams, 
 
 ---
 
-## 📋 Command Reference
+## Command Reference
 
 ### Service Supervision & Environment
 | Command | Description |
@@ -91,7 +91,7 @@ Open `http://127.0.0.1:23400` to manage active services, view live log streams, 
 
 ---
 
-## ⚙️ Declarative Manifest (`runtime.yml`)
+## Declarative Manifest (`runtime.yml`)
 
 Every project declares its dependencies in `runtime.yml`:
 
@@ -123,13 +123,13 @@ server:
   root: public
 
 project:
-  name: campuspadi-backend
-  domain: campuspadi-backend.local
+  name: my-laravel-app
+  domain: my-laravel-app.local
 ```
 
 ---
 
-## 🏗️ Architecture & Storage
+## Architecture & Storage
 
 - **Global Runtime Cache**: Installed PHP builds, Nginx binaries, and MySQL distributions are stored immutably in `%APPDATA%\phpvm\runtimes\` and `%APPDATA%\phpvm\services\`.
 - **Project State Isolation**: Per-project generated `php.ini`, Nginx configuration, process PIDs, and MySQL data folders are kept inside `.phpvm/` in your project directory.
@@ -137,7 +137,7 @@ project:
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, issues, and feature requests are welcome!
 
@@ -149,6 +149,6 @@ Contributions, issues, and feature requests are welcome!
 
 ---
 
-## 📄 License
+## License
 
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
