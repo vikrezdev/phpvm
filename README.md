@@ -1,116 +1,154 @@
 # phpvm — PHP Version Manager for Windows
 
-> "Git for local PHP runtimes."
+[![GitHub Release](https://img.shields.io/github/v/release/Vikrez22/phpvm?color=00f0ff&style=flat-square)](https://github.com/Vikrez22/phpvm/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Go Version](https://img.shields.io/badge/Go-1.25+-007d9c.svg?style=flat-square)](https://go.dev)
+[![Platform](https://img.shields.io/badge/Platform-Windows--x64-00a4ef.svg?style=flat-square)](https://github.com/Vikrez22/phpvm)
 
-`phpvm` is an open-source, Windows-first runtime orchestration tool that gives every PHP project its own isolated environment — the exact PHP version, extensions, web server (Nginx or PHP built-in), and database (MySQL) — without touching global machine state.
+> **"Git for local PHP runtimes, Nginx web servers & MySQL databases."**
 
----
-
-## The Problem It Solves
-
-XAMPP assumes one machine = one PHP environment. Modern developers work across multiple projects with conflicting requirements:
-
-| Project | Needs |
-|---|---|
-| Laravel 8 | PHP 8.1 |
-| Laravel 11 | PHP 8.3+ |
-| Legacy WordPress | PHP 7.4 |
-| Experimental | PHP 8.4 |
-
-Switching manually means broken configs, DLL conflicts, web server crashes, duplicated installs, and wasted hours. `phpvm` eliminates this entirely.
+`phpvm` is a lightweight, high-performance runtime version manager and process orchestrator for Windows developers. It gives every PHP project its own isolated environment — exact PHP version, required extension DLLs, FastCGI web server (Nginx), and database (MySQL 8) — without mutating your global system PATH or installing heavy virtual machines.
 
 ---
 
-## Quick Start (30 Seconds)
+## ⚡ Highlights & Features
 
-### 1. Install `phpvm`
+- 🔒 **Zero System Mutation**: Keeps your global Windows PATH clean. Environment variables are scoped per terminal session or per background process.
+- 🐘 **Multi-Version PHP Engine**: Seamlessly install and switch between PHP `7.4`, `8.0`, `8.1`, `8.2`, `8.3`, and `8.4` (NTS x64 builds).
+- 🧩 **Auto Extension DLL Resolver**: Automatically detects, formats, and appends extension DLLs (`php_zip.dll`, `php_pdo_mysql.dll`, `php_curl.dll`, etc.) on Windows.
+- 🌐 **Nginx FastCGI Orchestration**: Automatically configures and supervises per-project Nginx web servers and continuous `php-cgi.exe` FastCGI workers.
+- 🗄️ **Integrated MySQL 8 Database**: Provisions portable, isolated MySQL 8 instances per project with automatic port allocation (`3306`, `8083`, etc.).
+- 💻 **Desktop Control Panel**: Includes a built-in dark CLI-vibe web dashboard (`http://127.0.0.1:23400`) to manage projects, run Laravel Artisan commands, inspect live logs, and view health diagnostics.
+- 📄 **Declarative `runtime.yml`**: Version-control your project's exact PHP, web server, and database requirements so team members get identical local environments.
+
+---
+
+## 🚀 Quick Start (30 Seconds)
+
+### 1. One-Line Installation (PowerShell)
+
+Run in an administrative or standard PowerShell window:
+
 ```powershell
 irm https://raw.githubusercontent.com/Vikrez22/phpvm/main/install.ps1 | iex
 ```
 
-### 2. Initialize your project
+### 2. Initialize a Project
+
+Navigate to your PHP or Laravel project root:
+
 ```powershell
-cd C:\my-project
+cd C:\xampp\htdocs\my-laravel-app
 phpvm init
 ```
 
-### 3. Install required runtimes & start environment
+This creates a `runtime.yml` manifest and automatically adds `.phpvm/` to your `.gitignore`.
+
+### 3. Install & Start Runtimes
+
 ```powershell
 phpvm install
 phpvm up
 ```
 
-The correct PHP version, enabled extensions, Nginx web server, and MySQL database activate — **scoped only to that project** — without mutating your global system PATH.
+Your web application is now live at `http://localhost:8000` (or `http://localhost:8001`) with MySQL 8 running on `127.0.0.1:8083`!
+
+### 4. Launch Desktop Control Panel
+
+```powershell
+phpvm gui
+```
+
+Open `http://127.0.0.1:23400` to manage active services, view live log streams, and copy Artisan CLI commands.
 
 ---
 
-## Command Reference
+## 📋 Command Reference
 
+### Service Supervision & Environment
 | Command | Description |
 |---|---|
 | `phpvm init` | Generate a `runtime.yml` manifest in the current directory |
-| `phpvm install [pack]` | Install a runtime pack (`php@8.3`, `nginx@1.30`, `mysql@8`) or all manifest requirements |
-| `phpvm up` | Start project web/database services & inject environment into shell |
-| `phpvm status` | Show PIDs, allocated ports, database connection details, and health |
-| `phpvm logs [service]` | View live log output for `web`, `mysql`, `nginx`, or `php-cgi` |
-| `phpvm down [--all]` | Stop running project services (or all projects using `--all`) |
-| `phpvm run <cmd>` | Execute a command using the project's isolated PHP runtime |
-| `phpvm shell` | Launch an interactive PowerShell session scoped to the project PHP |
-| `phpvm use <version>` | Switch local terminal session to a specific installed PHP version |
-| `phpvm list [--available]` | List installed (or available upstream) PHP and service packs |
-| `phpvm uninstall <pack>` | Remove an installed runtime or service pack |
-| `phpvm snapshot <name>` | Backup project runtime state to a `.tar.gz` archive |
-| `phpvm restore <name>` | Restore project runtime state from a backup archive |
-| `phpvm doctor` | Diagnose environment health, VC++ redistributables, & PATH conflicts |
-| `phpvm gui` | Launch the desktop Web Dashboard and System Tray companion |
-| `phpvm update` | Self-update `phpvm` binary and download fresh upstream registry metadata |
+| `phpvm install [pack]` | Install a runtime pack (`php@8.3`, `nginx@1.30`, `mysql@8`) or manifest dependencies |
+| `phpvm up [--no-server] [--no-db]` | Start Nginx, PHP-CGI, and MySQL processes for the project |
+| `phpvm down [--all]` | Gracefully stop running project services |
+| `phpvm status` | Display allocated ports, process PIDs, web URLs, and database connections |
+| `phpvm logs [service]` | View live log streams (`web`, `mysql`, `nginx`, `php-cgi`) |
+| `phpvm run <cmd>` | Execute a command (e.g. `php artisan migrate`) using project PHP |
+| `phpvm shell` | Launch an interactive PowerShell session scoped to project PHP & Composer |
+| `phpvm doctor` | Run diagnostic checks for VC++ redistributables, permissions, and PATH |
+| `phpvm gui` | Launch the Desktop Control Panel web dashboard (`http://127.0.0.1:23400`) |
 
----
-
-## Core Concepts
-
-| Concept | What it means |
+### Version & Pack Management
+| Command | Description |
 |---|---|
-| **Runtime Pack** | An immutable, isolated folder containing a specific PHP version + extensions (`%APPDATA%\phpvm\runtimes`) |
-| **Runtime Manifest** | A `runtime.yml` file in the project root declaring project dependencies |
-| **Environment Injection** | Temporarily scoping `PATH` and `PHP_INI_SCAN_DIR` to the active shell session only |
-| **Process Supervisor** | Lightweight manager supervising per-project Nginx, PHP-CGI, and MySQL processes |
+| `phpvm use <version>` | Temporarily activate a specific PHP version in current shell |
+| `phpvm list [--available]` | List installed (or upstream available) PHP versions and service packs |
+| `phpvm uninstall <pack>` | Remove an installed runtime or service pack |
+| `phpvm snapshot <name>` | Backup project runtime state and data to a `.tar.gz` archive |
+| `phpvm restore <name>` | Restore project runtime state from a backup archive |
+| `phpvm update` | Update `phpvm` binary and pull latest upstream registry index |
 
 ---
 
-## Repository Structure
+## ⚙️ Declarative Manifest (`runtime.yml`)
 
+Every project declares its dependencies in `runtime.yml`:
+
+```yaml
+# runtime.yml - managed by phpvm
+phpvm: "1"
+
+runtime:
+  php: "8.3"
+  composer: "latest"
+
+extensions:
+  - zip
+  - pdo_mysql
+  - curl
+  - mbstring
+  - openssl
+  - fileinfo
+  - gd
+
+database:
+  engine: mysql
+  version: "8.4"
+  port: 8083
+
+server:
+  engine: nginx
+  port: 8000
+  root: public
+
+project:
+  name: campuspadi-backend
+  domain: campuspadi-backend.local
 ```
-phpvm/
-├── cmd/                        ← Cobra CLI command handlers (up, down, status, logs, etc.)
-├── internal/
-│   ├── manifest/               ← runtime.yml parsing + validation
-│   ├── resolver/               ← Matches manifest → installed runtime packs
-│   ├── injector/               ← Scoped PATH injection for Windows sessions
-│   ├── downloader/             ← Fetches PHP/Nginx/MySQL builds with SHA256/MD5 validation
-│   ├── packs/                  ← Runtime & service pack management
-│   ├── supervisor/             ← Process supervision (Nginx, PHP-CGI, MySQL)
-│   ├── state/                  ← Per-project state (.phpvm/state.json, port allocation)
-│   ├── ini/                    ← Scoped php.ini generation
-│   └── paths/                  ← Standardized directory paths (%APPDATA%\phpvm)
-├── registry/                   ← Downstream registry index & URLs
-├── install.ps1                 ← One-line PowerShell installation script
-└── .github/workflows/          ← CI/CD automated release pipeline
-```
 
 ---
 
-## Guiding Principles
+## 🏗️ Architecture & Storage
 
-1. **No global mutation** — `phpvm` never permanently changes your system PATH or overwrites global configs
-2. **Immutable runtime packs** — installed PHP versions are never modified after installation
-3. **Project-scoped** — every setting, every service, every port is tied to a project
-4. **Explicit over magic** — `runtime.yml` is always the source of truth
-5. **Fast** — `phpvm up` starts services under 2 seconds on a warm cache
-6. **Windows-first** — built natively for Windows environment isolation
+- **Global Runtime Cache**: Installed PHP builds, Nginx binaries, and MySQL distributions are stored immutably in `%APPDATA%\phpvm\runtimes\` and `%APPDATA%\phpvm\services\`.
+- **Project State Isolation**: Per-project generated `php.ini`, Nginx configuration, process PIDs, and MySQL data folders are kept inside `.phpvm/` in your project directory.
+- **Git Friendly**: `.phpvm/` is automatically ignored in `.gitignore`, keeping your Git working tree clean.
 
 ---
 
-## Status
+## 🤝 Contributing
 
-🟢 **Phase 5 — Packaging & Release Distribution** (Core engine, CLI surface, Nginx/PHP-CGI/MySQL supervision, and health diagnostics complete).
+Contributions, issues, and feature requests are welcome!
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
