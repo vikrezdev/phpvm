@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/Vikrez22/phpvm/internal/injector"
+	"github.com/vikrezdev/phpvm/internal/injector"
 	"github.com/spf13/cobra"
 )
 

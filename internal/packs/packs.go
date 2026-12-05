@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Vikrez22/phpvm/internal/downloader"
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/internal/downloader"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/registry"
 )
 
 type PackMetadata struct {

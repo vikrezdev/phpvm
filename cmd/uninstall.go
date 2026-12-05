@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/resolver"
 	"github.com/spf13/cobra"
 )
 

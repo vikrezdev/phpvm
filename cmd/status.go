@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/resolver"
-	"github.com/Vikrez22/phpvm/internal/state"
-	"github.com/Vikrez22/phpvm/internal/supervisor"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/state"
+	"github.com/vikrezdev/phpvm/internal/supervisor"
 	"github.com/spf13/cobra"
 )
 

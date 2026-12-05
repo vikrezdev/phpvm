@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/resolver"
 )
 
 var coreExtensions = []string{

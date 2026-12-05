@@ -14,12 +14,12 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/Vikrez22/phpvm/internal/injector"
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/internal/resolver"
-	"github.com/Vikrez22/phpvm/internal/state"
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/internal/injector"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/state"
+	"github.com/vikrezdev/phpvm/registry"
 )
 
 type ServiceStatus struct {

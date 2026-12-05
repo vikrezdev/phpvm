@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/internal/resolver"
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/registry"
 	"github.com/spf13/cobra"
 )
 

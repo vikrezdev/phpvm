@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/paths"
 )
 
 // ResolvedRuntime holds concrete paths to all binaries for an environment.

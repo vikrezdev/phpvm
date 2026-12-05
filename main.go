@@ -1,6 +1,6 @@
 package main
 
-import "github.com/Vikrez22/phpvm/cmd"
+import "github.com/vikrezdev/phpvm/cmd"
 
 func main() {
 	cmd.Execute()

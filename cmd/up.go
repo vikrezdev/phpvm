@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Vikrez22/phpvm/internal/injector"
-	"github.com/Vikrez22/phpvm/internal/state"
-	"github.com/Vikrez22/phpvm/internal/supervisor"
+	"github.com/vikrezdev/phpvm/internal/injector"
+	"github.com/vikrezdev/phpvm/internal/state"
+	"github.com/vikrezdev/phpvm/internal/supervisor"
 	"github.com/spf13/cobra"
 )
 

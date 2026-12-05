@@ -1,9 +1,9 @@
 # phpvm Windows Installer Script
-# Usage: irm https://raw.githubusercontent.com/Vikrez22/phpvm/main/install.ps1 | iex
+# Usage: irm https://raw.githubusercontent.com/vikrezdev/phpvm/main/install.ps1 | iex
 
 $ErrorActionPreference = 'Stop'
 
-$Repo = "Vikrez22/phpvm"
+$Repo = "vikrezdev/phpvm"
 $InstallDir = "$env:APPDATA\phpvm\bin"
 $ExePath = Join-Path $InstallDir "phpvm.exe"
 

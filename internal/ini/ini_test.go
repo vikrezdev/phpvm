@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/resolver"
 )
 
 func TestGenerateWritesProjectIni(t *testing.T) {

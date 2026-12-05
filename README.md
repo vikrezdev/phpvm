@@ -1,9 +1,9 @@
 # phpvm — PHP Version Manager for Windows
 
-[![Version](https://img.shields.io/badge/version-v1.3.0-00f0ff?style=flat-square)](https://github.com/Vikrez22/phpvm/releases)
+[![Version](https://img.shields.io/badge/version-v1.3.0-00f0ff?style=flat-square)](https://github.com/vikrezdev/phpvm/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Go Version](https://img.shields.io/badge/Go-1.25+-007d9c.svg?style=flat-square)](https://go.dev)
-[![Platform](https://img.shields.io/badge/Platform-Windows--x64-00a4ef.svg?style=flat-square)](https://github.com/Vikrez22/phpvm)
+[![Platform](https://img.shields.io/badge/Platform-Windows--x64-00a4ef.svg?style=flat-square)](https://github.com/vikrezdev/phpvm)
 
 > **"Git for local PHP runtimes, Nginx web servers & MySQL databases."**
 
@@ -30,7 +30,7 @@
 Run in an administrative or standard PowerShell window:
 
 ```powershell
-irm https://raw.githubusercontent.com/Vikrez22/phpvm/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/vikrezdev/phpvm/main/install.ps1 | iex
 ```
 
 ### 2. Initialize a Project

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/resolver"
-	"github.com/Vikrez22/phpvm/internal/state"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/resolver"
+	"github.com/vikrezdev/phpvm/internal/state"
 )
 
 func TestWebServerDisabledWhenServerNone(t *testing.T) {

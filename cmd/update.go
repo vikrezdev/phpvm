@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/registry"
 	"github.com/spf13/cobra"
 )
 
-const registryURL = "https://raw.githubusercontent.com/Vikrez22/phpvm/main/registry/registry.json"
+const registryURL = "https://raw.githubusercontent.com/vikrezdev/phpvm/main/registry/registry.json"
 
 var updateCmd = &cobra.Command{
 	Use:   "update",

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Vikrez22/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/paths"
 )
 
 type ProjectState struct {

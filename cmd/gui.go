@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"syscall"
 
-	"github.com/Vikrez22/phpvm/internal/gui"
+	"github.com/vikrezdev/phpvm/internal/gui"
 	"github.com/spf13/cobra"
 )
 

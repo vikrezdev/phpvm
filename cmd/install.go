@@ -5,9 +5,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Vikrez22/phpvm/internal/manifest"
-	"github.com/Vikrez22/phpvm/internal/packs"
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/internal/manifest"
+	"github.com/vikrezdev/phpvm/internal/packs"
+	"github.com/vikrezdev/phpvm/registry"
 	"github.com/spf13/cobra"
 )
 

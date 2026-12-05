@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Vikrez22/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/internal/paths"
 )
 
 type Registry struct {

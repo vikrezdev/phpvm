@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Vikrez22/phpvm/internal/paths"
-	"github.com/Vikrez22/phpvm/registry"
+	"github.com/vikrezdev/phpvm/internal/paths"
+	"github.com/vikrezdev/phpvm/registry"
 )
 
 func createTestZip(t *testing.T, files map[string]string) (string, string, string) {

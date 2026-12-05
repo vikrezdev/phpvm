@@ -1,4 +1,4 @@
-module github.com/Vikrez22/phpvm
+module github.com/vikrezdev/phpvm
 
 go 1.25.0
 
